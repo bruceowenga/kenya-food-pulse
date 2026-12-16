@@ -22,6 +22,7 @@
   :root {
     --bg: #f6f3ec;
     --panel: #ffffff;
+    --panel-soft: #f5f2e8;
     --ink: #16242b;
     --muted: #5a686d;
     --line: #e3ddcf;
@@ -84,6 +85,18 @@
   .back { display: inline-flex; align-items: center; gap: 0.35rem; min-height: 36px; padding: 0 0.7rem 0 0.5rem; margin: -0.2rem 0 0.7rem -0.5rem; background: transparent; border: 0; border-radius: 8px; color: var(--accent); font-weight: 600; font-size: 0.9rem; cursor: pointer; }
   .back:hover { background: var(--accent-soft); }
 
+  .compare-controls { display: flex; align-items: center; gap: 0.5rem; margin: 0.5rem 0 0.75rem; padding: 0.6rem 0.8rem; background: var(--panel-soft); border-radius: 8px; border: 1px solid var(--line); }
+  .compare-controls label { font-size: 0.75rem; font-weight: 700; text-transform: uppercase; color: var(--muted); margin: 0; white-space: nowrap; }
+  .compare-controls select { flex: 1; min-width: 140px; padding: 0.45rem 0.7rem; border: 1px solid var(--line); border-radius: 6px; background: #fff; font-size: 0.9rem; font-family: var(--font); }
+  .compare-controls select:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
+  .compare-controls button { padding: 0.45rem 0.75rem; border: 1px solid var(--line); border-radius: 6px; background: #fff; font-size: 0.85rem; cursor: pointer; }
+  .compare-controls button:hover { border-color: var(--accent); color: var(--accent); }
+  .compare-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; margin: 0.5rem 0 1rem; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: #fff; }
+  .compare-col { padding: 0.85rem 0.8rem; display: flex; flex-direction: column; gap: 0.45rem; border-right: 1px solid var(--line); }
+  .compare-col.compare-b { border-right: none; }
+  .compare-col .k { font-size: 0.9rem; font-weight: 700; margin-bottom: 0.3rem; color: var(--ink); }
+  .compare-col .v { font-size: 0.92rem; font-variant-numeric: tabular-nums; color: var(--ink); }
+
   .rows { list-style: none; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
   .rows li + li { border-top: 1px solid var(--line); }
   .rows button { display: grid; grid-template-columns: 14px minmax(0, 1fr) auto; align-items: center; gap: 0.65rem; width: 100%; min-height: 44px; padding: 0.45rem 0.8rem; background: transparent; border: 0; text-align: left; font-size: 0.95rem; cursor: pointer; }
@@ -120,7 +133,7 @@
   /* Leaflet controls */
   .leaflet-container { font-family: var(--font); }
   .leaflet-tile-pane { filter: grayscale(1) contrast(0.85); opacity: 0.4; }
-  .legend { background: rgba(255,255,255,0.97); border: 1px solid var(--line); border-radius: 10px; padding: 0.7rem 0.85rem; font-size: 0.82rem; min-width: 190px; box-shadow: 0 4px 14px rgba(22,36,43,0.08); }
+  .legend { background: rgba(255,255,255,0.97); border: 1px solid var(--line); border-radius: 10px; padding: 0.7rem 0.85rem 1rem; font-size: 0.82rem; min-width: 190px; box-shadow: 0 4px 14px rgba(22,36,43,0.08); }
   .legend h4 { font-size: 0.85rem; font-weight: 700; margin-bottom: 0.1rem; }
   .legend .dir { color: var(--muted); margin-bottom: 0.45rem; }
   .legend .row { display: flex; align-items: center; gap: 0.5rem; padding: 1px 0; font-variant-numeric: tabular-nums; }
@@ -230,7 +243,7 @@
 
   // ---------- State ----------
   let data = null, geo = null, map = null, geoLayer = null, legendCtl = null, chart = null, kenyaBounds = null;
-  const state = { commodity: null, layer: 'price', county: null, query: '', ipcView: 'current' };
+  const state = { commodity: null, layer: 'price', county: null, query: '', ipcView: 'current', comparisonCounty: null };
   const TOTAL = 47;
 
   const SCALES = {
@@ -530,13 +543,13 @@
     const ipcBlock = c && c.ipc && c.ipc.current;
     const ipc = ipcBlock ? `${num(ipcBlock.phase_3_plus_pct)}% in Crisis or worse` : 'No IPC assessment';
     const rainBlock = c && c.rainfall;
-    const rainfall = rainBlock
-      ? `3-month anomaly: ${formatValue(rainBlock.anomaly_3m_pct)} · dekad ${monthLabel(rainBlock.dekad)}`
-      : 'No rainfall data';
+    const rainfallLines = rainBlock
+      ? [`3-month anomaly: ${formatValue(rainBlock.anomaly_3m_pct)}`, `1-month anomaly: ${formatValue(rainBlock.anomaly_1m_pct)}`, `Dekad: ${monthLabel(rainBlock.dekad)}`]
+      : ['No rainfall data'];
     const lines = state.layer === 'price' ? [price, ipc]
       : state.layer === 'change' ? [chg, price]
       : state.layer === 'ipc' ? [ipc, price]
-      : state.layer === 'rainfall' ? [rainfall, price]
+      : state.layer === 'rainfall' ? rainfallLines
       : [ipc, chg, price];
     return `<strong>${esc(name)}</strong><br>${lines.map(esc).join('<br>')}`;
   }
@@ -675,10 +688,51 @@
       <p class="axisnote">Rainfall anomaly dekad: ${esc(monthLabel(rainBlock.dekad))}. 100% = normal rainfall; below 80% indicates drought stress.</p>
 ` : '<p class="note">No rainfall anomaly data for this county.</p>';
 
+    // ---- Comparison controls ----
+    const otherCounties = counties().filter(o => o.pcode !== c.pcode);
+    const compareOptions = otherCounties.map(o => `<option value="${esc(o.pcode)}">${esc(o.name)}</option>`).join('');
+    const comparisonControls = `
+      <div class="compare-controls">
+        <label for="compare-select">Compare with</label>
+        <select id="compare-select">${compareOptions}</select>
+        <button type="button" id="compare-clear" ${state.comparisonCounty ? '' : 'style="display:none"'}>Clear comparison</button>
+      </div>
+    `;
+
+    // ---- Comparison side-by-side block ----
+    let comparisonHtml = '';
+    if (state.comparisonCounty) {
+      const cb = data.counties[state.comparisonCounty];
+      const cx = com(cb);
+      const cIpc = c.ipc && c.ipc[state.ipcView];
+      const cbIpc = cb.ipc && cb.ipc[state.ipcView];
+      comparisonHtml = `
+        <h3>County comparison</h3>
+        <div class="compare-grid">
+          <div class="compare-col compare-a">
+            <div class="k">${esc(c.name)}</div>
+            <div class="v">${x && x.latest_kes != null ? `KES ${num(x.latest_kes)}` : '<span style="color:var(--muted)">No price data</span>'}</div>
+            <div class="v">${x && x.change_3m_pct != null ? signed(x.change_3m_pct) + ' (3M)' : '<span style="color:var(--muted)">—</span>'}</div>
+            <div class="v">${cIpc ? `${num(cIpc.phase_3_plus_pct)}% IPC 3+` : '<span style="color:var(--muted)">No IPC data</span>'}</div>
+            <div class="v">${c.rainfall ? `${num(c.rainfall.anomaly_3m_pct)}% 3M rain` : '<span style="color:var(--muted)">No rain data</span>'}</div>
+          </div>
+          <div class="compare-col compare-b">
+            <div class="k">${esc(cb.name)}</div>
+            <div class="v">${cx && cx.latest_kes != null ? `KES ${num(cx.latest_kes)}` : '<span style="color:var(--muted)">No price data</span>'}</div>
+            <div class="v">${cx && cx.change_3m_pct != null ? signed(cx.change_3m_pct) + ' (3M)' : '<span style="color:var(--muted)">—</span>'}</div>
+            <div class="v">${cbIpc ? `${num(cbIpc.phase_3_plus_pct)}% IPC 3+` : '<span style="color:var(--muted)">No IPC data</span>'}</div>
+            <div class="v">${cb.rainfall ? `${num(cb.rainfall.anomaly_3m_pct)}% 3M rain` : '<span style="color:var(--muted)">No rain data</span>'}</div>
+          </div>
+        </div>
+      `;
+    }
+
     $('panel').innerHTML = `
       <button type="button" class="back" id="back">← Back to overview</button>
       <h2>${esc(c.name)}</h2>
       <p class="sub">${last ? 'Latest price report: ' + esc(monthLabel(last)) : 'County profile'}</p>
+      ${comparisonControls}
+      ${comparisonHtml}
       ${priceHtml}
       <h3>Food insecurity</h3>
       ${ipcHtml}
@@ -690,20 +744,30 @@
         <p>County P-code: ${esc(c.pcode)} · Prices: WFP retail food prices · Food insecurity: IPC analysis.</p>
       </details>`;
     $('back').addEventListener('click', () => select(null));
-    if (hist.length > 1) drawChart(c, hist);
+    $('compare-select').addEventListener('change', (e) => { state.comparisonCounty = e.target.value || null; renderCounty(c); });
+    $('compare-clear').addEventListener('click', () => { state.comparisonCounty = null; $('compare-select').value = ''; renderCounty(c); });
+    if (hist.length > 1) drawChart(c, hist, state.comparisonCounty ? data.counties[state.comparisonCounty] : null);
   }
 
-  function drawChart(c, hist) {
+  function drawChart(c, hist, cmpCounty) {
     // Median across reporting counties for each month in this county's history
     const byMonth = {};
     counties().forEach(o => { const x = com(o); (x && x.history || []).forEach(p => { (byMonth[p.date] = byMonth[p.date] || []).push(p.price); }); });
     const labels = hist.map(h => monthLabel(h.date, true));
+    const datasets = [
+      { label: c.name, data: hist.map(h => h.price), borderColor: '#0f5e59', backgroundColor: '#0f5e59', borderWidth: 2.5, tension: 0.25, pointRadius: 4, pointHoverRadius: 6 },
+      { label: 'Median, reporting counties', data: hist.map(h => byMonth[h.date] ? median(byMonth[h.date]) : null), borderColor: '#9a917c', backgroundColor: '#9a917c', borderDash: [6, 4], borderWidth: 2, tension: 0, pointRadius: 2 },
+    ];
+    if (cmpCounty) {
+      const cx = com(cmpCounty);
+      const cmpHist = cx && cx.history || [];
+      const cmpByDate = {};
+      cmpHist.forEach(p => { cmpByDate[p.date] = p.price; });
+      datasets.push({ label: cmpCounty.name, data: hist.map(h => cmpByDate[h.date] || null), borderColor: '#c2571c', backgroundColor: '#c2571c', borderWidth: 2, tension: 0.25, pointRadius: 3, pointHoverRadius: 5, borderDash: [3, 3] });
+    }
     chart = new window.Chart($('trend').getContext('2d'), {
       type: 'line',
-      data: { labels, datasets: [
-        { label: c.name, data: hist.map(h => h.price), borderColor: '#0f5e59', backgroundColor: '#0f5e59', borderWidth: 2.5, tension: 0.25, pointRadius: 4, pointHoverRadius: 6 },
-        { label: 'Median, reporting counties', data: hist.map(h => byMonth[h.date] ? median(byMonth[h.date]) : null), borderColor: '#9a917c', backgroundColor: '#9a917c', borderDash: [6, 4], borderWidth: 2, tension: 0, pointRadius: 2 },
-      ] },
+      data: { labels, datasets },
       options: {
         responsive: true, maintainAspectRatio: false, animation: false,
         interaction: { mode: 'index', intersect: false },
@@ -722,6 +786,7 @@
   // ---------- Actions ----------
   function select(pcode, zoom) {
     state.county = pcode || null;
+    if (state.comparisonCounty && state.comparisonCounty === state.county) state.comparisonCounty = null;
     renderMap();
     renderPanel();
     if (state.county && zoom && document.body.dataset.view !== 'list') {
