@@ -63,8 +63,14 @@
   .control-group label { font-weight: 600; color: var(--text); margin-right: 0.25rem; white-space: nowrap; }
   select { padding: 0.4rem 0.6rem; font-size: 0.85rem; border: 1px solid var(--border); border-radius: 6px; background: #fff; cursor: pointer; min-width: 0; }
   select:focus { outline: 2px solid var(--accent); border-color: transparent; }
-  .layer-toggle { display: inline-flex; flex-wrap: wrap; gap: 0.35rem; border: 1px solid var(--border); border-radius: 6px; background: #fff; padding: 0.2rem; min-width: 0; }
+  .layer-toggle { display: inline-flex; gap: 0.35rem; flex-shrink: 0; border: 1px solid var(--border); border-radius: 6px; background: #fff; padding: 0.2rem; white-space: nowrap; }
   .layer-toggle button { padding: 0.3rem 0.55rem; font-size: 0.78rem; border: none; background: transparent; cursor: pointer; border-radius: 4px; color: var(--muted); white-space: nowrap; min-width: 0; flex: 0 0 auto; }
+  .drawer-header { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; }
+  .drawer-header-main { flex: 1; min-width: 0; }
+  .drawer-header h2 { margin: 0; font-size: 1rem; font-weight: 700; }
+  .drawer-header .subtitle { display: block; font-size: 0.75rem; color: var(--muted); margin-top: 0.15rem; }
+  .btn-reset { padding: 0.2rem 0.5rem; font-size: 0.8rem; border: 1px solid var(--border); border-radius: 4px; background: #fff; color: var(--muted); cursor: pointer; flex-shrink: 0; white-space: nowrap; }
+  .btn-reset:hover { background: var(--panel); color: var(--text); }
   .layer-toggle button.active { background: var(--accent); color: #fff; font-weight: 600; }
   .layer-toggle button.active:hover { background: var(--accent-hover); }
 
@@ -184,8 +190,11 @@
     </div>
     <aside class="drawer">
       <div class="drawer-header">
-        <h2 id="drawer-title">Select a county</h2>
-        <div class="subtitle" id="drawer-subtitle">Tap a county on the map to view details</div>
+        <div class="drawer-header-main">
+          <h2 id="drawer-title">Select a county</h2>
+          <div class="subtitle" id="drawer-subtitle">Tap a county on the map to view details</div>
+        </div>
+        <button type="button" id="clear-selection" class="btn-reset" title="Clear selection">✕</button>
       </div>
       <div class="drawer-body">
         <!-- National KPI strip -->
@@ -193,8 +202,6 @@
 
         <!-- Selected county card -->
         <div class="county-card" id="county-card" style="display:none;">
-          <h3 id="county-name">—</h3>
-          <div class="pcode" id="county-pcode">—</div>
           <div id="county-price-block"></div>
           <div id="county-ipc-block"></div>
           <div class="markets" id="county-markets"></div>
@@ -590,8 +597,6 @@
 
     card.style.display = 'block';
     empty.style.display = 'none';
-    document.getElementById('county-name').textContent = c.name;
-    document.getElementById('county-pcode').textContent = c.pcode;
 
     // Price block
     const priceBlock = document.getElementById('county-price-block');
@@ -833,6 +838,12 @@
         document.getElementById('layer-toggle').querySelectorAll('button').forEach(b => b.classList.remove('active'));
         btn.classList.add('active');
         activeLayer = btn.dataset.layer;
+        render();
+      });
+
+      document.getElementById('clear-selection').addEventListener('click', () => {
+        selectedCountyPcode = null;
+        updateDrawer(null);
         render();
       });
     } catch (err) {
