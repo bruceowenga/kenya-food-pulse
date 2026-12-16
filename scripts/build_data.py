@@ -78,7 +78,7 @@ def normalize_pcode(pcode: str | float | None) -> str | None:
 MAX_HISTORY_MONTHS = 18
 MIN_COUNTIES_WITH_PRICE = 10
 MIN_COUNTIES_WITH_IPC = 15
-MIN_COUNTIES_WITH_RAINFALL = 8
+MIN_COUNTIES_WITH_RAINFALL = 40
 MAX_COMBINED_SIZE_KB = 400
 LOCK_TTL_SECONDS = 30 * 60  # 30 minutes
 
@@ -339,14 +339,16 @@ def _aggregate_ipc_type(df: pd.DataFrame, ipc_type: str) -> dict[str, dict]:
 def _aggregate_rainfall(df: pd.DataFrame, min_counties: int = MIN_COUNTIES_WITH_RAINFALL) -> dict[str, dict]:
     """Aggregate CHIRPS rainfall anomaly for Admin 1 counties at latest dekad with coverage.
 
-    Filters to adm_level=1, excludes forecast-only version rows, finds the latest
-    dekad that has >= min_counties counties (rather than the max date which may be
-    forecast-only or have 0 county rows), and returns
+    Includes adm_level 1 (county) and 2 (sub-county) rows, extracts county-level
+    P-codes from sub-county codes (KE###### -> KE### -> KEN.###), excludes
+    forecast-only version rows, aggregates to county level (mean if multiple
+    sub-counties per county per dekad), finds the latest dekad that has >=
+    min_counties counties, and returns
     {pcode: {dekad, anomaly_1m_pct, anomaly_3m_pct}}.
     """
-    rain_df = df[df.get("adm_level").astype(str) == "1"].copy()
+    rain_df = df[df.get("adm_level").astype(str).isin(["1", "2"])].copy()
 
-    print(f"  Rainfall admin_level=1 rows: {len(rain_df):,}")
+    print(f"  Rainfall admin_level=1/2 rows: {len(rain_df):,}")
 
     if rain_df.empty:
         return {}
@@ -360,12 +362,16 @@ def _aggregate_rainfall(df: pd.DataFrame, min_counties: int = MIN_COUNTIES_WITH_
         print(f"  Rainfall version values: {rain_df['version'].dropna().unique().tolist()}")
     if "date" in rain_df.columns:
         print(f"  Rainfall date sample: {rain_df['date'].dropna().unique()[:10].tolist()}")
-    if "date" in rain_df.columns:
-        print(f"  Rainfall rows per dekad: {rain_df.groupby('date').size().to_dict()}")
 
     # Normalize PCODE column
     pcode_col = "PCODE" if "PCODE" in rain_df.columns else resolve_pcode_column(rain_df, "rainfall")
     rain_df = rain_df.rename(columns={pcode_col: "pcode"})
+
+    # For admin_level=2 sub-county codes (KE######), extract county-level code (KE###)
+    # Skip already-normalized KEN.### codes to avoid truncating them to KEN.0
+    rain_df["pcode"] = rain_df["pcode"].map(
+        lambda p: p[:5] if isinstance(p, str) and len(p) > 5 and not p.startswith("KEN.") else p
+    )
     rain_df["pcode"] = rain_df["pcode"].map(normalize_pcode)
     rain_df = rain_df[rain_df["pcode"].notna()]
 
@@ -380,12 +386,20 @@ def _aggregate_rainfall(df: pd.DataFrame, min_counties: int = MIN_COUNTIES_WITH_
     if rain_df.empty:
         return {}
 
-    # Parse dekad date
+    # Parse dekad date and coerce anomaly values to numeric
     rain_df["date"] = pd.to_datetime(rain_df["date"], errors="coerce")
+    rain_df["r1q"] = pd.to_numeric(rain_df["r1q"], errors="coerce")
+    rain_df["r3q"] = pd.to_numeric(rain_df["r3q"], errors="coerce")
     rain_df = rain_df[rain_df["date"].notna()]
 
     if rain_df.empty:
         return {}
+
+    # Aggregate to county level (mean if multiple sub-counties per county per dekad)
+    rain_df = (
+        rain_df.groupby(["pcode", "date"], as_index=False)[["r1q", "r3q"]]
+        .mean()
+    )
 
     # Find the latest dekad with >= min_counties counties
     # (the max date may be forecast-only or have 0 county rows)

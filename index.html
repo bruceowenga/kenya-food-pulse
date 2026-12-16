@@ -436,8 +436,13 @@
     }
 
     const assessed = counties().filter(c => c.ipc);
-    const people = assessed.reduce((a, c) => a + (c.ipc.phase_3_plus_pop || 0), 0);
-    const periods = new Set(assessed.map(c => c.ipc.period));
+    const people = assessed.reduce(
+      (a, c) => a + (((c.ipc || {})[state.ipcView] || {}).phase_3_plus_pop || 0),
+      0
+    );
+    const periods = new Set(
+      assessed.map(c => ((c.ipc || {})[state.ipcView] || {}).period).filter(Boolean)
+    );
 
     $('summary').innerHTML = `
       <div class="stat">
