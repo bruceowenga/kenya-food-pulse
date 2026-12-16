@@ -87,9 +87,9 @@
 
   .compare-controls { display: flex; align-items: center; gap: 0.5rem; margin: 0.5rem 0 0.75rem; padding: 0.6rem 0.8rem; background: var(--panel-soft); border-radius: 8px; border: 1px solid var(--line); }
   .compare-controls label { font-size: 0.75rem; font-weight: 700; text-transform: uppercase; color: var(--muted); margin: 0; white-space: nowrap; }
-  .compare-controls select { flex: 1; min-width: 140px; padding: 0.45rem 0.7rem; border: 1px solid var(--line); border-radius: 6px; background: #fff; font-size: 0.9rem; font-family: var(--font); }
+  .compare-controls select { flex: 1 1 auto; min-width: 0; padding: 0.45rem 0.7rem; border: 1px solid var(--line); border-radius: 6px; background: #fff; font-size: 0.9rem; font-family: var(--font); }
   .compare-controls select:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
-  .compare-controls button { padding: 0.45rem 0.75rem; border: 1px solid var(--line); border-radius: 6px; background: #fff; font-size: 0.85rem; cursor: pointer; white-space: nowrap; }
+  .compare-controls button { padding: 0.45rem 0.75rem; border: 1px solid var(--line); border-radius: 6px; background: #fff; font-size: 0.85rem; cursor: pointer; white-space: nowrap; flex-shrink: 0; }
   .compare-controls button:hover { border-color: var(--accent); color: var(--accent); }
   .compare-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; margin: 0.5rem 0 1rem; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: #fff; }
   .compare-col { padding: 0.85rem 0.8rem; display: flex; flex-direction: column; gap: 0.45rem; border-right: 1px solid var(--line); }
@@ -695,7 +695,7 @@
       <div class="compare-controls">
         <label for="compare-select">Compare with</label>
         <select id="compare-select">${compareOptions}</select>
-        <button type="button" id="compare-clear" ${state.comparisonCounty ? '' : 'style="display:none"'}>Clear comparison</button>
+        <button type="button" id="compare-clear" aria-label="Clear comparison" ${state.comparisonCounty ? '' : 'style="display:none"'}>Clear</button>
       </div>
     `;
 
