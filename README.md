@@ -56,6 +56,16 @@ The weekly ETL (`scripts/build_data.py`) runs every Monday at 06:00 UTC via GitH
 
 If data changed, the workflow commits and pushes to `main`, which triggers a GitHub Pages redeploy.
 
+## Assumptions & Limitations
+
+- **Market coverage is selective, not nationwide:** WFP monitors reference markets primarily in arid, semi-arid, and food-insecure counties (~11–22 counties depending on the commodity). Counties rendered in muted slate with hatching lack WFP retail observations in HDX HAPI—not necessarily zero market activity.
+- **County prices are unweighted market averages:** Each county's monthly price is the arithmetic mean across its monitored retail markets for that month (`price_type == "Retail"`, `price_flag == "actual"`), without population or trade-volume weighting.
+- **Standardized units drop non-convertible packaging:** Only metric weight (`G`, `100 G`, `KG`, `50 KG`, `90 KG` → `1 KG`) and volume (`ML`, `500 ML`, `L` → `1 L`) units are normalized; informal units (`piece`, `bundle`, `bunch`) are excluded to keep time series comparable.
+- **IPC coverage focuses on analyzed areas:** IPC assessments cover targeted rural/vulnerable populations rather than all 47 counties (e.g., Nairobi and Mombasa are typically unassessed, and `phase_3_plus_pct` is calculated against each county's analyzed population rather than total census population).
+- **Current vs. projected IPC phases:** Only `ipc_type == "current"` (`admin_level == 1`) is displayed for each county's latest available `reference_period_start`; `first projection` periods are excluded.
+- **Reporting lag:** WFP retail prices and IPC assessments reflect the latest published HDX HAPI release rather than real-time daily prices, so the active reporting month/period is displayed alongside the metrics.
+- **Static P-code join:** All joins rely on OCHA COD-AB Admin 1 P-codes (`KEN.001`–`KEN.047`); upstream schema or P-code changes will fail ETL validation loudly rather than silently misaligning counties.
+
 ## Development
 
 No build step. Open `index.html` directly in a browser or serve it with any static file server:
