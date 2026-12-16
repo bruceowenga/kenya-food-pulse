@@ -413,7 +413,7 @@
     map.on('click', () => {
       if (selectedCountyPcode) {
         selectedCountyPcode = null;
-        geoLayer.resetStyle(null);
+        updateMapStyles();
         updateDrawer(null);
       }
     });
