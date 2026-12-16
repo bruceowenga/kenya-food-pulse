@@ -248,47 +248,46 @@ def aggregate_prices(df: pd.DataFrame, commodities: list[str]) -> dict:
     return result
 
 
-def load_and_aggregate_ipc(path: Path) -> dict[str, dict]:
-    """Load food-security CSV; return per-county IPC for latest current period."""
-    df = pd.read_csv(path, dtype=str, low_memory=False)
-    print(f"  Food security raw rows: {len(df):,}")
+def _aggregate_ipc_type(df: pd.DataFrame, ipc_type: str) -> dict[str, dict]:
+    """Aggregate IPC assessments for a given ipc_type at latest common period.
 
-    pcode_col = resolve_pcode_column(df, "food security")
-
-    df = df[
+    Filters to admin_level=1 + the given ipc_type, keeps only the latest
+    reference_period_start shared across all counties, and returns
+    {pcode: {period, phase_3_plus_pop, phase_3_plus_pct}}.
+    """
+    type_df = df[
         (df.get("admin_level").astype(str) == "1")
-        & (df.get("ipc_type") == "current")
-        & df[pcode_col].notna()
-        & df[pcode_col].astype(str).str.strip().ne("")
+        & (df.get("ipc_type") == ipc_type)
+        & df["admin1_code"].notna()
+        & df["admin1_code"].astype(str).str.strip().ne("")
     ].copy()
-    df = df.rename(columns={pcode_col: "admin1_code"})
-    df["admin1_code"] = df["admin1_code"].map(normalize_pcode)
-    print(f"  After admin_level=1+current+admin1 filter: {len(df):,} rows")
 
-    if df.empty:
+    print(f"  IPC {ipc_type}: {len(type_df):,} raw rows")
+
+    if type_df.empty:
         return {}
 
-    df["reference_period_start"] = pd.to_datetime(df["reference_period_start"], errors="coerce")
-    df = df[df["reference_period_start"].notna()]
+    type_df["reference_period_start"] = pd.to_datetime(type_df["reference_period_start"], errors="coerce")
+    type_df = type_df[type_df["reference_period_start"].notna()]
+
+    if type_df.empty:
+        return {}
+
+    # Latest common period across all counties
+    latest_period = type_df["reference_period_start"].max()
+    type_df = type_df[type_df["reference_period_start"] == latest_period].copy()
+
+    period_start = latest_period
+    period_end = pd.to_datetime(type_df["reference_period_end"].max(), errors="coerce")
+    period_str = (
+        f"{period_start.strftime('%Y-%m-%d')} to {period_end.strftime('%Y-%m-%d')}"
+        if pd.notna(period_end)
+        else str(period_start.date())
+    )
 
     result: dict[str, dict] = {}
 
-    # Keep only the latest period (common across all counties) so every county
-    # is assessed against the same reference period. Counties without an
-    # assessment in the latest period are excluded rather than shown with
-    # stale data from an older period.
-    latest_period = df["reference_period_start"].max()
-    df = df[df["reference_period_start"] == latest_period].copy()
-
-    for pcode, group in df.groupby("admin1_code"):
-        period_start = latest_period
-        period_end = pd.to_datetime(group["reference_period_end"].max(), errors="coerce")
-        period_str = (
-            f"{period_start.strftime('%Y-%m-%d')} to {period_end.strftime('%Y-%m-%d')}"
-            if pd.notna(period_end)
-            else str(period_start.date())
-        )
-
+    for pcode, group in type_df.groupby("admin1_code"):
         def pop_in_phase(phase_values: list[str]) -> int:
             rows = group[group.get("ipc_phase").isin(phase_values)]
             return int(rows["population_in_phase"].fillna(0).astype(float).sum())
@@ -321,10 +320,43 @@ def load_and_aggregate_ipc(path: Path) -> dict[str, dict]:
         phase_3_plus_pct = round((phase_3_plus_pop / analyzed_pop) * 100, 1)
 
         result[pcode] = {
+            "period": period_str,
             "phase_3_plus_pop": phase_3_plus_pop,
             "phase_3_plus_pct": phase_3_plus_pct,
-            "period": period_str,
         }
+
+    return result
+
+
+def load_and_aggregate_ipc(path: Path) -> dict[str, dict]:
+    """Load food-security CSV; return per-county IPC for current and first projection periods.
+
+    Each county maps to {"current": {...}|None, "projection": {...}|None} where each
+    entry has period, phase_3_plus_pop, and phase_3_plus_pct. Missing assessment types
+    are simply absent for that county.
+    """
+    df = pd.read_csv(path, dtype=str, low_memory=False)
+    print(f"  Food security raw rows: {len(df):,}")
+
+    pcode_col = resolve_pcode_column(df, "food security")
+    df = df.rename(columns={pcode_col: "admin1_code"})
+    df["admin1_code"] = df["admin1_code"].map(normalize_pcode)
+
+    current = _aggregate_ipc_type(df, "current")
+    projection = _aggregate_ipc_type(df, "first projection")
+
+    print(f"  IPC current-period counties: {len(current)}")
+    print(f"  IPC projection-period counties: {len(projection)}")
+
+    all_pcodes = set(current) | set(projection)
+    result: dict[str, dict] = {}
+    for pcode in sorted(all_pcodes):
+        entry: dict[str, dict | None] = {}
+        if pcode in current:
+            entry["current"] = current[pcode]
+        if pcode in projection:
+            entry["projection"] = projection[pcode]
+        result[pcode] = entry
 
     return result
 
@@ -405,18 +437,32 @@ def validate_output(counties: dict, geojson_path: Path, json_path: Path) -> None
             f"Only {counties_with_price} counties have price data; need >= {MIN_COUNTIES_WITH_PRICE}"
         )
 
-    counties_with_ipc = sum(1 for c in counties.values() if c.get("ipc"))
+    counties_with_ipc = sum(
+        1 for c in counties.values() if (c.get("ipc") or {}).get("current")
+        or (c.get("ipc") or {}).get("projection")
+    )
     if counties_with_ipc < MIN_COUNTIES_WITH_IPC:
         raise ETLError(
             f"Only {counties_with_ipc} counties have IPC data; need >= {MIN_COUNTIES_WITH_IPC}"
         )
 
-    # IPC period consistency: every IPC entry must reference the same period
-    ipc_periods = {c["ipc"]["period"] for c in counties.values() if c.get("ipc")}
-    if len(ipc_periods) > 1:
-        raise ETLError(
-            f"IPC entries span multiple reference periods: {sorted(ipc_periods)}"
-        )
+    # IPC period consistency: every IPC current entry shares one period, and every
+    # IPC projection entry shares one (separate) period.
+    current_periods = {
+        c["ipc"]["current"]["period"]
+        for c in counties.values()
+        if (c.get("ipc") or {}).get("current")
+    }
+    projection_periods = {
+        c["ipc"]["projection"]["period"]
+        for c in counties.values()
+        if (c.get("ipc") or {}).get("projection")
+    }
+    for label, periods in (("current", current_periods), ("projection", projection_periods)):
+        if len(periods) > 1:
+            raise ETLError(
+                f"IPC {label} entries span multiple reference periods: {sorted(periods)}"
+            )
 
     # Change-metric baseline validation: every non-None change value must have
     # a history entry exactly N months before the latest observation
@@ -529,17 +575,30 @@ def main() -> None:
                             latest_price_month = m
 
         ipc_periods = [
-            c["ipc"]["period"] for c in counties.values() if c.get("ipc")
+            c["ipc"]["current"]["period"]
+            for c in counties.values()
+            if (c.get("ipc") or {}).get("current")
         ]
         latest_ipc_period = max(ipc_periods) if ipc_periods else None
 
+        projection_periods = [
+            c["ipc"]["projection"]["period"]
+            for c in counties.values()
+            if (c.get("ipc") or {}).get("projection")
+        ]
+        latest_ipc_projection_period = max(projection_periods) if projection_periods else None
+
+        metadata = {
+            "generated_at_utc": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+            "commodities": commodities,
+            "latest_price_month": latest_price_month,
+            "latest_ipc_period": latest_ipc_period,
+        }
+        if latest_ipc_projection_period:
+            metadata["latest_ipc_projection_period"] = latest_ipc_projection_period
+
         output = {
-            "metadata": {
-                "generated_at_utc": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
-                "commodities": commodities,
-                "latest_price_month": latest_price_month,
-                "latest_ipc_period": latest_ipc_period,
-            },
+            "metadata": metadata,
             "counties": counties,
         }
 

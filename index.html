@@ -183,6 +183,11 @@
         <button type="button" data-layer="price" aria-pressed="true">Prices</button>
         <button type="button" data-layer="change" aria-pressed="false">Price changes</button>
         <button type="button" data-layer="ipc" aria-pressed="false">Food insecurity</button>
+        <button type="button" data-layer="compounding" aria-pressed="false">Compounding risk</button>
+      </div>
+      <div class="seg" id="ipc-view" style="display:none" role="group" aria-label="IPC view">
+        <button type="button" data-ipc-view="current" aria-pressed="true">Current</button>
+        <button type="button" data-ipc-view="projection" aria-pressed="false">Projected</button>
       </div>
     </div>
     <div class="field">
@@ -223,13 +228,14 @@
 
   // ---------- State ----------
   let data = null, geo = null, map = null, geoLayer = null, legendCtl = null, chart = null, kenyaBounds = null;
-  const state = { commodity: null, layer: 'price', county: null, query: '' };
+  const state = { commodity: null, layer: 'price', county: null, query: '', ipcView: 'current' };
   const TOTAL = 47;
 
   const SCALES = {
-    price:  ['#fdf1d3', '#f7cf85', '#ec9a45', '#cf5f26', '#8f2f14'],
-    ipc:    ['#fde8d8', '#f9b89a', '#ec7d62', '#c9423f', '#7d1a2a'],
-    change: ['#2c7a8c', '#9ccbd3', '#f1ede2', '#eeb07a', '#c2571c'],
+    price:      ['#fdf1d3', '#f7cf85', '#ec9a45', '#cf5f26', '#8f2f14'],
+    ipc:        ['#fde8d8', '#f9b89a', '#ec7d62', '#c9423f', '#7d1a2a'],
+    change:     ['#2c7a8c', '#9ccbd3', '#f1ede2', '#eeb07a', '#c2571c'],
+    compounding: ['#d8b48a', '#f1ede2', '#c2571c', '#8f2f14'],
   };
   const NO_DATA = { fillColor: 'url(#kfp-hatch)', fillOpacity: 1, weight: 1, color: '#b9b3a4' };
 
@@ -271,7 +277,22 @@
   // Value of the active measure for one county (null = not reported)
   function valueOf(c, layer = state.layer) {
     if (!c) return null;
-    if (layer === 'ipc') return c.ipc ? c.ipc.phase_3_plus_pct : null;
+    if (layer === 'ipc') {
+      const block = c.ipc && c.ipc[state.ipcView];
+      return block ? block.phase_3_plus_pct : null;
+    }
+    if (layer === 'compounding') {
+      const ipc = c.ipc && c.ipc.current ? c.ipc.current.phase_3_plus_pct : null;
+      const x = com(c);
+      const change = x && x.change_3m_pct != null ? x.change_3m_pct : null;
+      const hasIPC = ipc != null;
+      const hasChange = change != null;
+      if (!hasIPC && !hasChange) return null; // unmonitored
+      if (hasIPC && hasChange && ipc >= 20 && change >= 10) return 3; // compounding risk
+      if (hasIPC && ipc >= 20) return 1; // partial: high IPC only
+      if (hasChange && change >= 10) return 2; // partial: high price change only
+      return 0; // monitored, neither condition met
+    }
     const x = com(c);
     if (!x) return null;
     const v = layer === 'price' ? x.latest_kes : x.change_3m_pct;
@@ -281,14 +302,29 @@
     if (v == null) return null;
     if (layer === 'price') return 'KES ' + num(v);
     if (layer === 'change') return signed(v);
+    if (layer === 'ipc') {
+      const badge = state.ipcView === 'projection' ? ' <small style="opacity:0.75">(Projected)</small>' : '';
+      return num(v) + '%' + badge;
+    }
     return num(v) + '%';
   }
 
   // Explicit numeric bands, so the legend says exactly what each colour means.
   function bands(layer = state.layer) {
     const vals = counties().map(c => valueOf(c, layer)).filter(v => v != null);
-    const colors = SCALES[layer];
     if (!vals.length) return { vals, list: [] };
+    if (layer === 'compounding') {
+      return {
+        vals,
+        list: [
+          { lo: 0, hi: 1, color: '#f1ede2', label: 'No data / unmonitored' },
+          { lo: 1, hi: 2, color: '#d8b48a', label: 'High food insecurity only' },
+          { lo: 2, hi: 3, color: '#c2571c', label: 'Price spike only' },
+          { lo: 3, hi: 4, color: '#8f2f14', label: 'Compounding risk' },
+        ],
+      };
+    }
+    const colors = SCALES[layer];
     let edges;
     if (layer === 'change') {
       const m = Math.max(...vals.map(Math.abs)) || 1;
@@ -325,6 +361,35 @@
     const med = priced.length ? median(priced.map(c => valueOf(c, 'price'))) : null;
     // Highest price: the true maximum, not the first county that has a value.
     const top = priced.reduce((best, c) => !best || valueOf(c, 'price') > valueOf(best, 'price') ? c : best, null);
+
+    if (state.layer === 'compounding') {
+      const compoundingCount = counties().filter(c => {
+        const ipc = c.ipc && c.ipc.current ? c.ipc.current.phase_3_plus_pct : null;
+        const x = com(c);
+        const change = x && x.change_3m_pct != null ? x.change_3m_pct : null;
+        return ipc != null && change != null && ipc >= 20 && change >= 10;
+      }).length;
+      $('summary').innerHTML = `
+        <div class="stat">
+          <div class="k">Median price · ${esc(state.commodity)}</div>
+          <div class="v">${med != null ? 'KES ' + num(med) : '—'} <small>${perUnit()}</small></div>
+          <div class="n">Median across ${priced.length} reporting ${priced.length === 1 ? 'county' : 'counties'} of ${TOTAL}</div>
+        </div>
+        ${top ? `<button type="button" class="stat" id="stat-top" data-pcode="${esc(top.pcode)}">
+          <div class="k">Highest-price county</div>
+          <div class="v">${esc(top.name)}</div>
+          <div class="n">KES ${num(valueOf(top, 'price'))} ${perUnit()} · view county →</div>
+        </button>` : `<div class="stat"><div class="k">Highest-price county</div><div class="v">—</div><div class="n">No reported price for this commodity</div></div>`}
+        <div class="stat">
+          <div class="k">Compounding risk counties</div>
+          <div class="v">${compoundingCount}</div>
+          <div class="n">IPC ≥ 20% and price change ≥ +10% for ${esc(state.commodity)}</div>
+        </div>`;
+      const btn = $('stat-top');
+      if (btn) btn.addEventListener('click', () => select(btn.dataset.pcode, true));
+      return;
+    }
+
     const assessed = counties().filter(c => c.ipc);
     const people = assessed.reduce((a, c) => a + (c.ipc.phase_3_plus_pop || 0), 0);
     const periods = new Set(assessed.map(c => c.ipc.period));
@@ -412,8 +477,12 @@
     const x = com(c);
     const price = x && x.latest_kes != null ? `KES ${num(x.latest_kes)} ${perUnit()}` : 'No reported price';
     const chg = x && x.change_3m_pct != null ? signed(x.change_3m_pct) + ' over 3 months' : 'No 3-month comparison';
-    const ipc = c && c.ipc ? `${num(c.ipc.phase_3_plus_pct)}% in Crisis or worse` : 'No IPC assessment';
-    const lines = state.layer === 'price' ? [price, ipc] : state.layer === 'change' ? [chg, price] : [ipc, price];
+    const ipcBlock = c && c.ipc && c.ipc.current;
+    const ipc = ipcBlock ? `${num(ipcBlock.phase_3_plus_pct)}% in Crisis or worse` : 'No IPC assessment';
+    const lines = state.layer === 'price' ? [price, ipc]
+      : state.layer === 'change' ? [chg, price]
+      : state.layer === 'ipc' ? [ipc, price]
+      : [ipc, chg, price];
     return `<strong>${esc(name)}</strong><br>${lines.map(esc).join('<br>')}`;
   }
 
@@ -434,7 +503,9 @@
       ? `IPC assessments available for ${n} of ${TOTAL} counties`
       : state.layer === 'price'
         ? `Price observations available for ${n} of ${TOTAL} counties`
-        : `3-month comparison available for ${n} of ${TOTAL} counties`;
+        : state.layer === 'compounding'
+          ? `Counties monitored for both risks: ${n} of ${TOTAL}`
+          : `3-month comparison available for ${n} of ${TOTAL} counties`;
   }
 
   function renderLegend(b) {
@@ -443,9 +514,11 @@
       price:  [`${state.commodity} — retail price`, `${unit()} · lower → higher`],
       change: [`${state.commodity} — 3-month change`, 'Decrease · no change · increase'],
       ipc:    ['IPC Phase 3+ (Crisis or worse)', '% of population · lower → higher'],
+      compounding: ['Compounding risk', 'IPC Phase 3+ ≥ 20% and 3-month price change ≥ +10%'],
     }[state.layer];
     const range = r => state.layer === 'price' ? `${num(r.lo, 0)} – ${num(r.hi, 0)}`
       : state.layer === 'ipc' ? `${num(r.lo, 0)}% – ${num(r.hi, 0)}%`
+      : state.layer === 'compounding' ? r.label || ''
       : `${r.lo > 0 ? '+' : ''}${num(r.lo, 0)}% to ${r.hi > 0 ? '+' : ''}${num(r.hi, 0)}%`;
     const rows = b.list.length
       ? b.list.map(r => `<div class="row"><i style="background:${r.color}"></i>${r.lo === r.hi ? formatValue(r.lo) : range(r)}</div>`).join('')
@@ -520,12 +593,13 @@
         : '<p class="note">Only one price observation so far — a trend will appear once more months are reported.</p>'}`
       : `<p class="note" style="margin-top:0.9rem">No reported price for ${esc(state.commodity)} in this county. This means no market observation was published — not a price of zero.</p>`;
 
-    const ipcHtml = c.ipc ? `
+    const ipcBlock = c.ipc && c.ipc[state.ipcView];
+    const ipcHtml = ipcBlock ? `
       <div class="ipc">
-        <div class="v">${num(c.ipc.phase_3_plus_pct)}% <span style="font-size:0.95rem;font-weight:500;color:var(--muted)">of people</span></div>
-        <div class="bar"><i style="width:${Math.min(100, c.ipc.phase_3_plus_pct)}%"></i></div>
-        <p><b style="color:var(--ink)">${(c.ipc.phase_3_plus_pop || 0).toLocaleString('en-KE')} people</b> in IPC Phase 3+ — Crisis or worse: households that cannot meet food needs without depleting assets or going hungry.</p>
-        <p style="margin-top:0.3rem">Assessment period: ${esc(periodLabel(c.ipc.period))}</p>
+        <div class="v">${num(ipcBlock.phase_3_plus_pct)}% <span style="font-size:0.95rem;font-weight:500;color:var(--muted)">of people${state.ipcView === 'projection' ? ' (Projected)' : ''}</span></div>
+        <div class="bar"><i style="width:${Math.min(100, ipcBlock.phase_3_plus_pct)}%"></i></div>
+        <p><b style="color:var(--ink)">${(ipcBlock.phase_3_plus_pop || 0).toLocaleString('en-KE')} people</b> in IPC Phase 3+ — Crisis or worse: households that cannot meet food needs without depleting assets or going hungry.</p>
+        <p style="margin-top:0.3rem">Assessment period: ${esc(periodLabel(ipcBlock.period))}${state.ipcView === 'projection' ? ' · projection' : ''}</p>
       </div>` : '<p class="note">No IPC assessment published for this county.</p>';
 
     $('panel').innerHTML = `
@@ -594,7 +668,16 @@
     $('layers').addEventListener('click', e => {
       const b = e.target.closest('button[data-layer]'); if (!b) return;
       state.layer = b.dataset.layer;
+      state.ipcView = 'current';
       $('layers').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+      const ipcViewEl = $('ipc-view');
+      if (ipcViewEl) ipcViewEl.style.display = state.layer === 'ipc' ? 'inline-flex' : 'none';
+      renderMap(); renderPanel();
+    });
+    $('ipc-view').addEventListener('click', e => {
+      const b = e.target.closest('button[data-ipc-view]'); if (!b) return;
+      state.ipcView = b.dataset.ipcView;
+      $('ipc-view').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
       renderMap(); renderPanel();
     });
     $('views').addEventListener('click', e => { const b = e.target.closest('button[data-view]'); if (b) setView(b.dataset.view); });

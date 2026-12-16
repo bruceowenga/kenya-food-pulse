@@ -16,7 +16,7 @@ A market-level price observation from the UN World Food Programme (WFP) Vulnerab
 
 ## IPC
 
-The Integrated Food Security Phase Classification, a standardized scale for acute food insecurity. The dashboard uses county-level (`admin_level == 1`), current-period (`ipc_type == "current"`) assessments focused on Phase 3+ (Crisis or worse). Counties without an IPC assessment render an empty state rather than inventing a value.
+The Integrated Food Security Phase Classification, a standardized scale for acute food insecurity. The dashboard uses county-level (`admin_level == 1`) assessments focused on Phase 3+ (Crisis or worse), for both the latest current period (`ipc_type == "current"`) and the active first projection period (`ipc_type == "first projection"`). Each is validated to a single shared reference period across counties. Counties without an IPC assessment for a given type render an empty state rather than inventing a value.
 
 ## Phase 3+
 
@@ -24,7 +24,7 @@ IPC phases 3, 4, and 5 (Crisis, Emergency, Catastrophe/Famine), aggregated toget
 
 ## pulse_data.json
 
-The aggregated data contract (`data/pulse_data.json`) consumed by the frontend. It contains `metadata` and a `counties` map keyed by P-code. Each county entry includes `pcode`, `name`, optional `ipc` (phase_3_plus_pop, phase_3_plus_pct, period), optional `markets` (WFP market names), and optional `commodities` (per-commodity unit, latest price, 3-month and 12-month change, 18-month price history).
+The aggregated data contract (`data/pulse_data.json`) consumed by the frontend. It contains `metadata` and a `counties` map keyed by P-code. Each county entry includes `pcode`, `name`, optional `ipc` (`{current: {period, phase_3_plus_pop, phase_3_plus_pct}|null, projection: {period, phase_3_plus_pop, phase_3_plus_pct}|null}`), optional `markets` (WFP market names), and optional `commodities` (per-commodity unit, latest price, 3-month and 12-month change, 18-month price history).
 
 ## kenya_counties.geojson
 

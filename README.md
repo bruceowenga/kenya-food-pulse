@@ -6,7 +6,8 @@ A static GitHub Pages dashboard tracking staple food retail prices and IPC food 
 
 - **Retail prices** for seven canonical staple commodities (Sugar, Wheat flour, Milk, Maize, Beans, Cooking oil, Maize flour), normalized to KES/kg (solids) or KES/L (liquids), with 3-month and 12-month change metrics and 18-month price history per county.
 - **IPC Phase 3+** (Crisis or worse) food insecurity: share of analyzed population and absolute population, per county.
-- **Choropleth map** with three layers: Retail Price, 3-Month Change (%), IPC Phase 3+ (%).
+- **Choropleth map** with four layers: Retail Price, 3-Month Change (%), IPC Phase 3+ (%), and Compounding Risk (IPC ≥ 20% and price change ≥ +10%).
+- **Current/Projection IPC toggle** — when the Food insecurity layer is active, switch between the latest current IPC assessment and the active first projection period; projected figures are badged "(Projected)".
 - **County detail drawer** with latest price, price trend chart, IPC status, and monitored markets.
 - **National KPI strip**: median price, highest-price county, total IPC Phase 3+ population.
 - **Top movers**: five counties with the largest 3-month price increase for the selected commodity.
@@ -38,7 +39,7 @@ README.md           # This file
 
 ## Data contract
 
-`data/pulse_data.json` contains `metadata` (generated_at_utc, commodities, latest_price_month, latest_ipc_period) and a `counties` map keyed by P-code (`KEN.001`–`KEN.047`). Each county entry includes `pcode`, `name`, optional `ipc` (phase_3_plus_pop, phase_3_plus_pct, period), optional `markets`, and optional `commodities` (per-commodity unit, latest_kes, change_3m_pct, change_12m_pct, history).
+`data/pulse_data.json` contains `metadata` (generated_at_utc, commodities, latest_price_month, latest_ipc_period, latest_ipc_projection_period) and a `counties` map keyed by P-code (`KEN.001`–`KEN.047`). Each county entry includes `pcode`, `name`, optional `ipc` (`{current: {period, phase_3_plus_pop, phase_3_plus_pct}|null, projection: {period, phase_3_plus_pop, phase_3_plus_pct}|null}`), optional `markets`, and optional `commodities` (per-commodity unit, latest_kes, change_3m_pct, change_12m_pct, history).
 
 Combined asset budget: `pulse_data.json` + `kenya_counties.geojson` < 400 KB, with `pulse_data.json` < 150 KB.
 
@@ -51,7 +52,7 @@ The weekly ETL (`scripts/build_data.py`) runs every Monday at 06:00 UTC via GitH
 3. Normalizes units to 1 KG (solids → "KES/kg") or 1 L (liquids → "KES/L"), asserting a single canonical unit per (county, commodity)
 4. Selects the seven canonical staple commodities by county coverage
 5. Aggregates monthly mean prices and computes 3M/12M change metrics
-6. Aggregates latest IPC Phase 3+ assessment per county
+6. Aggregates latest IPC Phase 3+ assessment per county (both latest `current` period and active `first projection` period)
 7. Seeds all 47 counties, validates output, and atomically writes `data/pulse_data.json`
 
 If data changed, the workflow commits and pushes to `main`, which triggers a GitHub Pages redeploy.
@@ -62,7 +63,7 @@ If data changed, the workflow commits and pushes to `main`, which triggers a Git
 - **County prices are unweighted market averages:** Each county's monthly price is the arithmetic mean across its monitored retail markets for that month (`price_type == "Retail"`, `price_flag == "actual"`), without population or trade-volume weighting.
 - **Standardized units drop non-convertible packaging:** Only metric weight (`G`, `100 G`, `KG`, `50 KG`, `90 KG` → `1 KG`) and volume (`ML`, `500 ML`, `L` → `1 L`) units are normalized; informal units (`piece`, `bundle`, `bunch`) are excluded to keep time series comparable.
 - **IPC coverage focuses on analyzed areas:** IPC assessments cover targeted rural/vulnerable populations rather than all 47 counties (e.g., Nairobi and Mombasa are typically unassessed, and `phase_3_plus_pct` is calculated against each county's analyzed population rather than total census population).
-- **Current vs. projected IPC phases:** Only `ipc_type == "current"` (`admin_level == 1`) is displayed for each county's latest available `reference_period_start`; `first projection` periods are excluded.
+- **Current vs. projected IPC phases:** Both `ipc_type == "current"` and `ipc_type == "first projection"` (`admin_level == 1`) are aggregated per county, each validated to its latest shared reference period. The dashboard defaults to displaying current assessments; projected figures are badged "(Projected)" so they're never confused with observed data.
 - **Reporting lag:** WFP retail prices and IPC assessments reflect the latest published HDX HAPI release rather than real-time daily prices, so the active reporting month/period is displayed alongside the metrics.
 - **Static P-code join:** All joins rely on OCHA COD-AB Admin 1 P-codes (`KEN.001`–`KEN.047`); upstream schema or P-code changes will fail ETL validation loudly rather than silently misaligning counties.
 
