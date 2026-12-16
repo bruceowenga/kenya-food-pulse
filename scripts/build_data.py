@@ -39,20 +39,21 @@ FOOD_SECURITY_URL = (
 USER_AGENT = "kenya-food-pulse-etl/1.0 (https://github.com/bruceowenga/kenya-food-pulse)"
 
 # Canonical unit map: lowercase stripped unit -> (divisor, canonical_unit_string)
+# Solids normalize to 1 KG ("KES/kg"); liquids normalize to 1 L ("KES/L").
 UNIT_MAP: dict[str, tuple[float, str]] = {
-    "kg": (1.0, "1 KG"),
-    "1 kg": (1.0, "1 KG"),
-    "50 kg": (50.0, "1 KG"),
-    "90 kg": (90.0, "1 KG"),
-    "200 g": (0.2, "1 KG"),
-    "400 g": (0.4, "1 KG"),
-    "100 g": (0.1, "1 KG"),
-    "g": (0.001, "1 KG"),
-    "l": (1.0, "1 L"),
-    "1 l": (1.0, "1 L"),
-    "500 ml": (0.5, "1 L"),
-    "ml": (0.001, "1 L"),
-    "1 ml": (0.001, "1 L"),
+    "kg": (1.0, "KES/kg"),
+    "1 kg": (1.0, "KES/kg"),
+    "50 kg": (50.0, "KES/kg"),
+    "90 kg": (90.0, "KES/kg"),
+    "200 g": (0.2, "KES/kg"),
+    "400 g": (0.4, "KES/kg"),
+    "100 g": (0.1, "KES/kg"),
+    "g": (0.001, "KES/kg"),
+    "l": (1.0, "KES/L"),
+    "1 l": (1.0, "KES/L"),
+    "500 ml": (0.5, "KES/L"),
+    "ml": (0.001, "KES/L"),
+    "1 ml": (0.001, "KES/L"),
 }
 
 
@@ -203,7 +204,7 @@ def aggregate_prices(df: pd.DataFrame, commodities: list[str]) -> dict:
                 f"Unit mismatch for {pcode}/{commodity}: {units.tolist()} "
                 "(weight and volume units cannot be blended)"
             )
-        unit_str = units[0] if len(units) == 1 else "1 KG"
+        unit_str = units[0] if len(units) == 1 else "KES/kg"
 
         history = [
             {"date": str(row["month"]), "price": float(row["price_kes"])}
@@ -432,7 +433,18 @@ def main() -> None:
 
             # 3. Process prices
             prices = load_and_normalize_prices(price_path)
-            commodities = select_top_commodities(prices, top_n=4)
+            # Canonical staple commodities selected by county coverage (see GLOSSARY.md).
+            # 5 solids (KES/kg) + 2 liquids (KES/L), each covering 14–15 counties.
+            COMMODITIES = [
+                "Sugar",
+                "Wheat flour",
+                "Milk (cow, pasteurized)",
+                "Maize (white, dry)",
+                "Beans",
+                "Oil (vegetable, fortified)",
+                "Maize flour (white)",
+            ]
+            commodities = COMMODITIES
             print(f"Selected commodities: {commodities}")
             price_by_county = aggregate_prices(prices, commodities)
 

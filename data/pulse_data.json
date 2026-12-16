@@ -1,11 +1,14 @@
 {
   "metadata": {
-    "generated_at_utc": "2026-12-16T18:26:47Z",
+    "generated_at_utc": "2026-12-16T20:02:40Z",
     "commodities": [
+      "Sugar",
       "Wheat flour",
       "Milk (cow, pasteurized)",
-      "Sugar",
-      "Maize (white, dry)"
+      "Maize (white, dry)",
+      "Beans",
+      "Oil (vegetable, fortified)",
+      "Maize flour (white)"
     ],
     "latest_price_month": "2026-06",
     "latest_ipc_period": "2026-07-01 to 2026-10-31"
@@ -47,8 +50,24 @@
         "Matanomanne"
       ],
       "commodities": {
+        "Beans": {
+          "unit": "KES/kg",
+          "latest_kes": 130.0,
+          "change_3m_pct": null,
+          "change_12m_pct": null,
+          "history": [
+            {
+              "date": "2025-03",
+              "price": 128.0
+            },
+            {
+              "date": "2026-03",
+              "price": 130.0
+            }
+          ]
+        },
         "Maize (white, dry)": {
-          "unit": "1 KG",
+          "unit": "KES/kg",
           "latest_kes": 68.0,
           "change_3m_pct": null,
           "change_12m_pct": null,
@@ -59,8 +78,24 @@
             }
           ]
         },
+        "Maize flour (white)": {
+          "unit": "KES/kg",
+          "latest_kes": 69.0,
+          "change_3m_pct": null,
+          "change_12m_pct": null,
+          "history": [
+            {
+              "date": "2025-03",
+              "price": 81.0
+            },
+            {
+              "date": "2026-03",
+              "price": 69.0
+            }
+          ]
+        },
         "Milk (cow, pasteurized)": {
-          "unit": "1 L",
+          "unit": "KES/L",
           "latest_kes": 144.0,
           "change_3m_pct": null,
           "change_12m_pct": null,
@@ -75,8 +110,24 @@
             }
           ]
         },
+        "Oil (vegetable, fortified)": {
+          "unit": "KES/L",
+          "latest_kes": 257.5,
+          "change_3m_pct": null,
+          "change_12m_pct": null,
+          "history": [
+            {
+              "date": "2025-03",
+              "price": 280.0
+            },
+            {
+              "date": "2026-03",
+              "price": 257.5
+            }
+          ]
+        },
         "Sugar": {
-          "unit": "1 KG",
+          "unit": "KES/kg",
           "latest_kes": 156.5,
           "change_3m_pct": null,
           "change_12m_pct": null,
@@ -92,7 +143,7 @@
           ]
         },
         "Wheat flour": {
-          "unit": "1 KG",
+          "unit": "KES/kg",
           "latest_kes": 86.5,
           "change_3m_pct": null,
           "change_12m_pct": null,
@@ -136,8 +187,36 @@
         "Wayu"
       ],
       "commodities": {
+        "Beans": {
+          "unit": "KES/kg",
+          "latest_kes": 164.03,
+          "change_3m_pct": -8.9,
+          "change_12m_pct": null,
+          "history": [
+            {
+              "date": "2025-03",
+              "price": 154.45
+            },
+            {
+              "date": "2025-09",
+              "price": 180.0
+            },
+            {
+              "date": "2025-12",
+              "price": 125.0
+            },
+            {
+              "date": "2026-03",
+              "price": 145.0
+            },
+            {
+              "date": "2026-06",
+              "price": 164.03
+            }
+          ]
+        },
         "Maize (white, dry)": {
-          "unit": "1 KG",
+          "unit": "KES/kg",
           "latest_kes": 79.35,
           "change_3m_pct": -16.5,
           "change_12m_pct": null,
@@ -164,8 +243,36 @@
             }
           ]
         },
+        "Maize flour (white)": {
+          "unit": "KES/kg",
+          "latest_kes": 89.97,
+          "change_3m_pct": -0.0,
+          "change_12m_pct": null,
+          "history": [
+            {
+              "date": "2025-03",
+              "price": 89.65
+            },
+            {
+              "date": "2025-09",
+              "price": 90.0
+            },
+            {
+              "date": "2025-12",
+              "price": 97.0
+            },
+            {
+              "date": "2026-03",
+              "price": 87.5
+            },
+            {
+              "date": "2026-06",
+              "price": 89.97
+            }
+          ]
+        },
         "Milk (cow, pasteurized)": {
-          "unit": "1 L",
+          "unit": "KES/L",
           "latest_kes": 131.23,
           "change_3m_pct": null,
           "change_12m_pct": null,
@@ -184,8 +291,36 @@
             }
           ]
         },
+        "Oil (vegetable, fortified)": {
+          "unit": "KES/L",
+          "latest_kes": 287.85,
+          "change_3m_pct": 49.1,
+          "change_12m_pct": null,
+          "history": [
+            {
+              "date": "2025-03",
+              "price": 267.25
+            },
+            {
+              "date": "2025-09",
+              "price": 193.0
+            },
+            {
+              "date": "2025-12",
+              "price": 249.0
+            },
+            {
+              "date": "2026-03",
+              "price": 272.29
+            },
+            {
+              "date": "2026-06",
+              "price": 287.85
+            }
+          ]
+        },
         "Sugar": {
-          "unit": "1 KG",
+          "unit": "KES/kg",
           "latest_kes": 164.25,
           "change_3m_pct": -5.1,
           "change_12m_pct": null,
@@ -213,7 +348,7 @@
           ]
         },
         "Wheat flour": {
-          "unit": "1 KG",
+          "unit": "KES/kg",
           "latest_kes": 103.0,
           "change_3m_pct": 3.0,
           "change_12m_pct": null,
@@ -296,8 +431,40 @@
         "Shanta Abak"
       ],
       "commodities": {
+        "Beans": {
+          "unit": "KES/kg",
+          "latest_kes": 130.43,
+          "change_3m_pct": 10.2,
+          "change_12m_pct": null,
+          "history": [
+            {
+              "date": "2025-03",
+              "price": 125.0
+            },
+            {
+              "date": "2025-06",
+              "price": 130.0
+            },
+            {
+              "date": "2025-09",
+              "price": 118.33
+            },
+            {
+              "date": "2025-12",
+              "price": 108.67
+            },
+            {
+              "date": "2026-03",
+              "price": 147.2
+            },
+            {
+              "date": "2026-06",
+              "price": 130.43
+            }
+          ]
+        },
         "Maize (white, dry)": {
-          "unit": "1 KG",
+          "unit": "KES/kg",
           "latest_kes": 89.57,
           "change_3m_pct": 37.8,
           "change_12m_pct": null,
@@ -328,8 +495,40 @@
             }
           ]
         },
+        "Maize flour (white)": {
+          "unit": "KES/kg",
+          "latest_kes": 107.57,
+          "change_3m_pct": 14.0,
+          "change_12m_pct": null,
+          "history": [
+            {
+              "date": "2025-03",
+              "price": 92.88
+            },
+            {
+              "date": "2025-06",
+              "price": 98.67
+            },
+            {
+              "date": "2025-09",
+              "price": 94.33
+            },
+            {
+              "date": "2025-12",
+              "price": 92.33
+            },
+            {
+              "date": "2026-03",
+              "price": 99.9
+            },
+            {
+              "date": "2026-06",
+              "price": 107.57
+            }
+          ]
+        },
         "Milk (cow, pasteurized)": {
-          "unit": "1 L",
+          "unit": "KES/L",
           "latest_kes": 145.57,
           "change_3m_pct": -8.8,
           "change_12m_pct": null,
@@ -360,8 +559,40 @@
             }
           ]
         },
+        "Oil (vegetable, fortified)": {
+          "unit": "KES/L",
+          "latest_kes": 307.93,
+          "change_3m_pct": 10.6,
+          "change_12m_pct": null,
+          "history": [
+            {
+              "date": "2025-03",
+              "price": 303.25
+            },
+            {
+              "date": "2025-06",
+              "price": 266.0
+            },
+            {
+              "date": "2025-09",
+              "price": 278.33
+            },
+            {
+              "date": "2025-12",
+              "price": 201.6
+            },
+            {
+              "date": "2026-03",
+              "price": 301.0
+            },
+            {
+              "date": "2026-06",
+              "price": 307.93
+            }
+          ]
+        },
         "Sugar": {
-          "unit": "1 KG",
+          "unit": "KES/kg",
           "latest_kes": 149.0,
           "change_3m_pct": 18.3,
           "change_12m_pct": null,
@@ -385,7 +616,7 @@
           ]
         },
         "Wheat flour": {
-          "unit": "1 KG",
+          "unit": "KES/kg",
           "latest_kes": 112.2,
           "change_3m_pct": 16.9,
           "change_12m_pct": null,
@@ -429,8 +660,36 @@
         "Tarbaj"
       ],
       "commodities": {
+        "Beans": {
+          "unit": "KES/kg",
+          "latest_kes": 151.33,
+          "change_3m_pct": -1.4,
+          "change_12m_pct": null,
+          "history": [
+            {
+              "date": "2025-03",
+              "price": 146.5
+            },
+            {
+              "date": "2025-09",
+              "price": 153.5
+            },
+            {
+              "date": "2025-12",
+              "price": 139.33
+            },
+            {
+              "date": "2026-03",
+              "price": 138.0
+            },
+            {
+              "date": "2026-06",
+              "price": 151.33
+            }
+          ]
+        },
         "Maize (white, dry)": {
-          "unit": "1 KG",
+          "unit": "KES/kg",
           "latest_kes": 98.8,
           "change_3m_pct": 25.1,
           "change_12m_pct": null,
@@ -457,8 +716,36 @@
             }
           ]
         },
+        "Maize flour (white)": {
+          "unit": "KES/kg",
+          "latest_kes": 105.0,
+          "change_3m_pct": 16.7,
+          "change_12m_pct": null,
+          "history": [
+            {
+              "date": "2025-03",
+              "price": 107.0
+            },
+            {
+              "date": "2025-09",
+              "price": 90.0
+            },
+            {
+              "date": "2025-12",
+              "price": 83.33
+            },
+            {
+              "date": "2026-03",
+              "price": 97.0
+            },
+            {
+              "date": "2026-06",
+              "price": 105.0
+            }
+          ]
+        },
         "Milk (cow, pasteurized)": {
-          "unit": "1 L",
+          "unit": "KES/L",
           "latest_kes": 138.67,
           "change_3m_pct": -29.3,
           "change_12m_pct": null,
@@ -481,8 +768,36 @@
             }
           ]
         },
+        "Oil (vegetable, fortified)": {
+          "unit": "KES/L",
+          "latest_kes": 339.2,
+          "change_3m_pct": -2.0,
+          "change_12m_pct": null,
+          "history": [
+            {
+              "date": "2025-03",
+              "price": 300.0
+            },
+            {
+              "date": "2025-09",
+              "price": 346.0
+            },
+            {
+              "date": "2025-12",
+              "price": 229.0
+            },
+            {
+              "date": "2026-03",
+              "price": 316.67
+            },
+            {
+              "date": "2026-06",
+              "price": 339.2
+            }
+          ]
+        },
         "Sugar": {
-          "unit": "1 KG",
+          "unit": "KES/kg",
           "latest_kes": 137.17,
           "change_3m_pct": -3.7,
           "change_12m_pct": null,
@@ -510,7 +825,7 @@
           ]
         },
         "Wheat flour": {
-          "unit": "1 KG",
+          "unit": "KES/kg",
           "latest_kes": 106.5,
           "change_3m_pct": 42.0,
           "change_12m_pct": null,
@@ -562,8 +877,40 @@
         "Wargadud"
       ],
       "commodities": {
+        "Beans": {
+          "unit": "KES/kg",
+          "latest_kes": 170.0,
+          "change_3m_pct": 10.2,
+          "change_12m_pct": null,
+          "history": [
+            {
+              "date": "2025-03",
+              "price": 193.5
+            },
+            {
+              "date": "2025-06",
+              "price": 211.0
+            },
+            {
+              "date": "2025-09",
+              "price": 154.33
+            },
+            {
+              "date": "2025-12",
+              "price": 171.67
+            },
+            {
+              "date": "2026-03",
+              "price": 135.0
+            },
+            {
+              "date": "2026-06",
+              "price": 170.0
+            }
+          ]
+        },
         "Maize (white, dry)": {
-          "unit": "1 KG",
+          "unit": "KES/kg",
           "latest_kes": 106.67,
           "change_3m_pct": -1.7,
           "change_12m_pct": null,
@@ -594,8 +941,40 @@
             }
           ]
         },
+        "Maize flour (white)": {
+          "unit": "KES/kg",
+          "latest_kes": 119.5,
+          "change_3m_pct": 2.4,
+          "change_12m_pct": null,
+          "history": [
+            {
+              "date": "2025-03",
+              "price": 122.5
+            },
+            {
+              "date": "2025-06",
+              "price": 139.33
+            },
+            {
+              "date": "2025-09",
+              "price": 116.67
+            },
+            {
+              "date": "2025-12",
+              "price": 102.0
+            },
+            {
+              "date": "2026-03",
+              "price": 113.0
+            },
+            {
+              "date": "2026-06",
+              "price": 119.5
+            }
+          ]
+        },
         "Milk (cow, pasteurized)": {
-          "unit": "1 L",
+          "unit": "KES/L",
           "latest_kes": 211.0,
           "change_3m_pct": 0.0,
           "change_12m_pct": null,
@@ -618,8 +997,40 @@
             }
           ]
         },
+        "Oil (vegetable, fortified)": {
+          "unit": "KES/L",
+          "latest_kes": 270.67,
+          "change_3m_pct": 0.9,
+          "change_12m_pct": null,
+          "history": [
+            {
+              "date": "2025-03",
+              "price": 200.0
+            },
+            {
+              "date": "2025-06",
+              "price": 270.0
+            },
+            {
+              "date": "2025-09",
+              "price": 268.33
+            },
+            {
+              "date": "2025-12",
+              "price": 248.4
+            },
+            {
+              "date": "2026-03",
+              "price": 250.0
+            },
+            {
+              "date": "2026-06",
+              "price": 270.67
+            }
+          ]
+        },
         "Sugar": {
-          "unit": "1 KG",
+          "unit": "KES/kg",
           "latest_kes": 148.33,
           "change_3m_pct": 14.4,
           "change_12m_pct": null,
@@ -651,7 +1062,7 @@
           ]
         },
         "Wheat flour": {
-          "unit": "1 KG",
+          "unit": "KES/kg",
           "latest_kes": 123.75,
           "change_3m_pct": 13.2,
           "change_12m_pct": null,
@@ -709,8 +1120,28 @@
         "Songa"
       ],
       "commodities": {
+        "Beans": {
+          "unit": "KES/kg",
+          "latest_kes": 110.0,
+          "change_3m_pct": null,
+          "change_12m_pct": null,
+          "history": [
+            {
+              "date": "2025-03",
+              "price": 120.0
+            },
+            {
+              "date": "2026-03",
+              "price": 134.0
+            },
+            {
+              "date": "2026-06",
+              "price": 110.0
+            }
+          ]
+        },
         "Maize (white, dry)": {
-          "unit": "1 KG",
+          "unit": "KES/kg",
           "latest_kes": 65.0,
           "change_3m_pct": null,
           "change_12m_pct": null,
@@ -729,8 +1160,28 @@
             }
           ]
         },
+        "Maize flour (white)": {
+          "unit": "KES/kg",
+          "latest_kes": 65.0,
+          "change_3m_pct": null,
+          "change_12m_pct": null,
+          "history": [
+            {
+              "date": "2025-03",
+              "price": 91.5
+            },
+            {
+              "date": "2026-03",
+              "price": 82.0
+            },
+            {
+              "date": "2026-06",
+              "price": 65.0
+            }
+          ]
+        },
         "Milk (cow, pasteurized)": {
-          "unit": "1 L",
+          "unit": "KES/L",
           "latest_kes": 160.0,
           "change_3m_pct": null,
           "change_12m_pct": null,
@@ -749,8 +1200,28 @@
             }
           ]
         },
+        "Oil (vegetable, fortified)": {
+          "unit": "KES/L",
+          "latest_kes": 310.0,
+          "change_3m_pct": null,
+          "change_12m_pct": null,
+          "history": [
+            {
+              "date": "2025-03",
+              "price": 300.0
+            },
+            {
+              "date": "2026-03",
+              "price": 294.5
+            },
+            {
+              "date": "2026-06",
+              "price": 310.0
+            }
+          ]
+        },
         "Sugar": {
-          "unit": "1 KG",
+          "unit": "KES/kg",
           "latest_kes": 155.0,
           "change_3m_pct": null,
           "change_12m_pct": null,
@@ -770,7 +1241,7 @@
           ]
         },
         "Wheat flour": {
-          "unit": "1 KG",
+          "unit": "KES/kg",
           "latest_kes": 100.0,
           "change_3m_pct": null,
           "change_12m_pct": null,
@@ -818,8 +1289,32 @@
         "Sericho Center"
       ],
       "commodities": {
+        "Beans": {
+          "unit": "KES/kg",
+          "latest_kes": 140.83,
+          "change_3m_pct": 3.6,
+          "change_12m_pct": null,
+          "history": [
+            {
+              "date": "2025-06",
+              "price": 136.0
+            },
+            {
+              "date": "2025-12",
+              "price": 122.0
+            },
+            {
+              "date": "2026-03",
+              "price": 145.43
+            },
+            {
+              "date": "2026-06",
+              "price": 140.83
+            }
+          ]
+        },
         "Maize (white, dry)": {
-          "unit": "1 KG",
+          "unit": "KES/kg",
           "latest_kes": 87.67,
           "change_3m_pct": -24.4,
           "change_12m_pct": null,
@@ -842,8 +1337,32 @@
             }
           ]
         },
+        "Maize flour (white)": {
+          "unit": "KES/kg",
+          "latest_kes": 91.67,
+          "change_3m_pct": -15.1,
+          "change_12m_pct": null,
+          "history": [
+            {
+              "date": "2025-06",
+              "price": 108.0
+            },
+            {
+              "date": "2025-12",
+              "price": 95.33
+            },
+            {
+              "date": "2026-03",
+              "price": 96.29
+            },
+            {
+              "date": "2026-06",
+              "price": 91.67
+            }
+          ]
+        },
         "Milk (cow, pasteurized)": {
-          "unit": "1 L",
+          "unit": "KES/L",
           "latest_kes": 113.33,
           "change_3m_pct": -30.9,
           "change_12m_pct": null,
@@ -866,8 +1385,32 @@
             }
           ]
         },
+        "Oil (vegetable, fortified)": {
+          "unit": "KES/L",
+          "latest_kes": 314.0,
+          "change_3m_pct": 27.1,
+          "change_12m_pct": null,
+          "history": [
+            {
+              "date": "2025-06",
+              "price": 247.0
+            },
+            {
+              "date": "2025-12",
+              "price": 257.67
+            },
+            {
+              "date": "2026-03",
+              "price": 295.57
+            },
+            {
+              "date": "2026-06",
+              "price": 314.0
+            }
+          ]
+        },
         "Sugar": {
-          "unit": "1 KG",
+          "unit": "KES/kg",
           "latest_kes": 158.0,
           "change_3m_pct": -21.8,
           "change_12m_pct": null,
@@ -891,7 +1434,7 @@
           ]
         },
         "Wheat flour": {
-          "unit": "1 KG",
+          "unit": "KES/kg",
           "latest_kes": 110.5,
           "change_3m_pct": -13.7,
           "change_12m_pct": null,
@@ -929,8 +1472,20 @@
         "Ngaremara"
       ],
       "commodities": {
+        "Beans": {
+          "unit": "KES/kg",
+          "latest_kes": 130.0,
+          "change_3m_pct": null,
+          "change_12m_pct": null,
+          "history": [
+            {
+              "date": "2026-03",
+              "price": 130.0
+            }
+          ]
+        },
         "Maize (white, dry)": {
-          "unit": "1 KG",
+          "unit": "KES/kg",
           "latest_kes": 60.0,
           "change_3m_pct": null,
           "change_12m_pct": null,
@@ -941,8 +1496,20 @@
             }
           ]
         },
+        "Maize flour (white)": {
+          "unit": "KES/kg",
+          "latest_kes": 68.5,
+          "change_3m_pct": null,
+          "change_12m_pct": null,
+          "history": [
+            {
+              "date": "2026-03",
+              "price": 68.5
+            }
+          ]
+        },
         "Milk (cow, pasteurized)": {
-          "unit": "1 L",
+          "unit": "KES/L",
           "latest_kes": 113.5,
           "change_3m_pct": null,
           "change_12m_pct": null,
@@ -953,8 +1520,20 @@
             }
           ]
         },
+        "Oil (vegetable, fortified)": {
+          "unit": "KES/L",
+          "latest_kes": 300.0,
+          "change_3m_pct": null,
+          "change_12m_pct": null,
+          "history": [
+            {
+              "date": "2026-03",
+              "price": 300.0
+            }
+          ]
+        },
         "Sugar": {
-          "unit": "1 KG",
+          "unit": "KES/kg",
           "latest_kes": 160.0,
           "change_3m_pct": null,
           "change_12m_pct": null,
@@ -966,7 +1545,7 @@
           ]
         },
         "Wheat flour": {
-          "unit": "1 KG",
+          "unit": "KES/kg",
           "latest_kes": 100.0,
           "change_3m_pct": null,
           "change_12m_pct": null,
@@ -1150,8 +1729,40 @@
         "Urum"
       ],
       "commodities": {
+        "Beans": {
+          "unit": "KES/kg",
+          "latest_kes": 121.22,
+          "change_3m_pct": -11.1,
+          "change_12m_pct": null,
+          "history": [
+            {
+              "date": "2025-03",
+              "price": 151.09
+            },
+            {
+              "date": "2025-06",
+              "price": 135.5
+            },
+            {
+              "date": "2025-09",
+              "price": 136.4
+            },
+            {
+              "date": "2025-12",
+              "price": 122.0
+            },
+            {
+              "date": "2026-03",
+              "price": 136.58
+            },
+            {
+              "date": "2026-06",
+              "price": 121.22
+            }
+          ]
+        },
         "Maize (white, dry)": {
-          "unit": "1 KG",
+          "unit": "KES/kg",
           "latest_kes": 73.11,
           "change_3m_pct": -15.3,
           "change_12m_pct": null,
@@ -1182,8 +1793,40 @@
             }
           ]
         },
+        "Maize flour (white)": {
+          "unit": "KES/kg",
+          "latest_kes": 85.11,
+          "change_3m_pct": -8.9,
+          "change_12m_pct": null,
+          "history": [
+            {
+              "date": "2025-03",
+              "price": 93.14
+            },
+            {
+              "date": "2025-06",
+              "price": 92.36
+            },
+            {
+              "date": "2025-09",
+              "price": 93.47
+            },
+            {
+              "date": "2025-12",
+              "price": 81.7
+            },
+            {
+              "date": "2026-03",
+              "price": 88.33
+            },
+            {
+              "date": "2026-06",
+              "price": 85.11
+            }
+          ]
+        },
         "Milk (cow, pasteurized)": {
-          "unit": "1 L",
+          "unit": "KES/L",
           "latest_kes": 173.11,
           "change_3m_pct": 24.4,
           "change_12m_pct": null,
@@ -1214,8 +1857,40 @@
             }
           ]
         },
+        "Oil (vegetable, fortified)": {
+          "unit": "KES/L",
+          "latest_kes": 293.11,
+          "change_3m_pct": 0.8,
+          "change_12m_pct": null,
+          "history": [
+            {
+              "date": "2025-03",
+              "price": 302.36
+            },
+            {
+              "date": "2025-06",
+              "price": 291.55
+            },
+            {
+              "date": "2025-09",
+              "price": 290.92
+            },
+            {
+              "date": "2025-12",
+              "price": 276.0
+            },
+            {
+              "date": "2026-03",
+              "price": 280.75
+            },
+            {
+              "date": "2026-06",
+              "price": 293.11
+            }
+          ]
+        },
         "Sugar": {
-          "unit": "1 KG",
+          "unit": "KES/kg",
           "latest_kes": 169.0,
           "change_3m_pct": -10.7,
           "change_12m_pct": null,
@@ -1247,7 +1922,7 @@
           ]
         },
         "Wheat flour": {
-          "unit": "1 KG",
+          "unit": "KES/kg",
           "latest_kes": 101.0,
           "change_3m_pct": -5.0,
           "change_12m_pct": null,
@@ -1322,8 +1997,28 @@
         "Wamba"
       ],
       "commodities": {
+        "Beans": {
+          "unit": "KES/kg",
+          "latest_kes": 117.57,
+          "change_3m_pct": null,
+          "change_12m_pct": null,
+          "history": [
+            {
+              "date": "2025-09",
+              "price": 175.0
+            },
+            {
+              "date": "2026-03",
+              "price": 133.43
+            },
+            {
+              "date": "2026-06",
+              "price": 117.57
+            }
+          ]
+        },
         "Maize (white, dry)": {
-          "unit": "1 KG",
+          "unit": "KES/kg",
           "latest_kes": 59.86,
           "change_3m_pct": null,
           "change_12m_pct": null,
@@ -1338,8 +2033,28 @@
             }
           ]
         },
+        "Maize flour (white)": {
+          "unit": "KES/kg",
+          "latest_kes": 68.88,
+          "change_3m_pct": null,
+          "change_12m_pct": null,
+          "history": [
+            {
+              "date": "2025-09",
+              "price": 70.0
+            },
+            {
+              "date": "2026-03",
+              "price": 66.75
+            },
+            {
+              "date": "2026-06",
+              "price": 68.88
+            }
+          ]
+        },
         "Milk (cow, pasteurized)": {
-          "unit": "1 L",
+          "unit": "KES/L",
           "latest_kes": 124.25,
           "change_3m_pct": null,
           "change_12m_pct": null,
@@ -1358,8 +2073,28 @@
             }
           ]
         },
+        "Oil (vegetable, fortified)": {
+          "unit": "KES/L",
+          "latest_kes": 315.0,
+          "change_3m_pct": null,
+          "change_12m_pct": null,
+          "history": [
+            {
+              "date": "2025-09",
+              "price": 300.0
+            },
+            {
+              "date": "2026-03",
+              "price": 294.25
+            },
+            {
+              "date": "2026-06",
+              "price": 315.0
+            }
+          ]
+        },
         "Sugar": {
-          "unit": "1 KG",
+          "unit": "KES/kg",
           "latest_kes": 158.38,
           "change_3m_pct": null,
           "change_12m_pct": null,
@@ -1379,7 +2114,7 @@
           ]
         },
         "Wheat flour": {
-          "unit": "1 KG",
+          "unit": "KES/kg",
           "latest_kes": 104.0,
           "change_3m_pct": null,
           "change_12m_pct": null,
@@ -1451,8 +2186,24 @@
         "Nginyang"
       ],
       "commodities": {
+        "Beans": {
+          "unit": "KES/kg",
+          "latest_kes": 120.0,
+          "change_3m_pct": null,
+          "change_12m_pct": null,
+          "history": [
+            {
+              "date": "2025-03",
+              "price": 145.0
+            },
+            {
+              "date": "2026-06",
+              "price": 120.0
+            }
+          ]
+        },
         "Maize (white, dry)": {
-          "unit": "1 KG",
+          "unit": "KES/kg",
           "latest_kes": 55.0,
           "change_3m_pct": null,
           "change_12m_pct": null,
@@ -1467,8 +2218,24 @@
             }
           ]
         },
+        "Maize flour (white)": {
+          "unit": "KES/kg",
+          "latest_kes": 84.0,
+          "change_3m_pct": null,
+          "change_12m_pct": null,
+          "history": [
+            {
+              "date": "2025-03",
+              "price": 95.0
+            },
+            {
+              "date": "2026-06",
+              "price": 84.0
+            }
+          ]
+        },
         "Milk (cow, pasteurized)": {
-          "unit": "1 L",
+          "unit": "KES/L",
           "latest_kes": 133.5,
           "change_3m_pct": null,
           "change_12m_pct": null,
@@ -1483,8 +2250,24 @@
             }
           ]
         },
+        "Oil (vegetable, fortified)": {
+          "unit": "KES/L",
+          "latest_kes": 293.0,
+          "change_3m_pct": null,
+          "change_12m_pct": null,
+          "history": [
+            {
+              "date": "2025-03",
+              "price": 290.0
+            },
+            {
+              "date": "2026-06",
+              "price": 293.0
+            }
+          ]
+        },
         "Sugar": {
-          "unit": "1 KG",
+          "unit": "KES/kg",
           "latest_kes": 155.0,
           "change_3m_pct": null,
           "change_12m_pct": null,
@@ -1500,7 +2283,7 @@
           ]
         },
         "Wheat flour": {
-          "unit": "1 KG",
+          "unit": "KES/kg",
           "latest_kes": 130.0,
           "change_3m_pct": null,
           "change_12m_pct": null,

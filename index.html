@@ -177,7 +177,7 @@
     <div class="control-group">
       <label>Map layer</label>
       <div class="layer-toggle" id="layer-toggle">
-        <button type="button" data-layer="price" class="active">Retail Price (KES/kg)</button>
+        <button type="button" data-layer="price" class="active" id="layer-price-btn">Retail Price (KES/kg)</button>
         <button type="button" data-layer="change_3m">3-Month Change (%)</button>
         <button type="button" data-layer="ipc_3plus">IPC Phase 3+ (%)</button>
       </div>
@@ -251,10 +251,27 @@
   let trendChart = null;
 
   const LAYER_LABELS = {
-    price: 'Retail Price (KES/kg)',
     change_3m: '3-Month Price Change (%)',
     ipc_3plus: 'IPC Phase 3+ (%)',
   };
+
+  // Return the canonical unit (KES/kg or KES/L) for the selected commodity,
+  // looking it up from any county that has price data for it.
+  function commodityUnit(commodity) {
+    if (!pulseData) return 'KES/kg';
+    for (const [, c] of Object.entries(pulseData.counties)) {
+      const com = c.commodities && c.commodities[commodity];
+      if (com && com.unit) return com.unit;
+    }
+    return 'KES/kg';
+  }
+
+  function updateLayerPriceButton() {
+    const btn = document.getElementById('layer-price-btn');
+    if (!btn) return;
+    const unit = commodityUnit(selectedCommodity);
+    btn.textContent = `Retail Price (${unit === 'KES/L' ? 'KES/L' : 'KES/kg'})`;
+  }
 
   // ---------------- Color scales ----------------
   // Sequential YlOrBr (price)
@@ -513,7 +530,7 @@
 
     // Build legend HTML
     let stopsHtml = '';
-    let label = LAYER_LABELS[activeLayer];
+    let label = activeLayer === 'price' ? `Retail Price (${commodityUnit(selectedCommodity) === 'KES/L' ? 'KES/L' : 'KES/kg'})` : LAYER_LABELS[activeLayer];
     let stops;
     if (activeLayer === 'price') stops = PRICE_STOPS;
     else if (activeLayer === 'change_3m') stops = CHANGE_STOPS;
@@ -777,7 +794,7 @@
         maintainAspectRatio: false,
         plugins: { legend: { position: 'top', labels: { font: { size: 10 } } } },
         scales: {
-          y: { beginAtZero: false, title: { display: true, text: 'KES per kg/liter', font: { size: 10 } } },
+          y: { beginAtZero: false, title: { display: true, text: `KES per ${commodityUnit(commodity) === 'KES/L' ? 'liter' : 'kg'}`, font: { size: 10 } } },
           x: { title: { display: true, text: 'Month', font: { size: 10 } } },
         },
       },
@@ -825,10 +842,12 @@
       geoLayer.addData(geoData);
       if (map) map.invalidateSize();
       render();
+      updateLayerPriceButton();
 
       // Event listeners
       select.addEventListener('change', (e) => {
         selectedCommodity = e.target.value;
+        updateLayerPriceButton();
         render();
       });
 

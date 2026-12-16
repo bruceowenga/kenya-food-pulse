@@ -12,7 +12,7 @@ The OCHA Common Operational Dataset administrative code used as the canonical jo
 
 ## WFP retail food price
 
-A market-level price observation from the UN World Food Programme (WFP) Vulnerability Analysis and Mapping (VAM) data, published via HDX HAPI. Relevant prices are strictly `price_type == "Retail"` and `price_flag == "actual"` (forecasts and wholesale prices are excluded). Prices are reported in various units (KG, 50 KG, 90 KG, L, etc.) and are normalized to a canonical unit of 1 KG for solids or 1 L for liquids before aggregation.
+A market-level price observation from the UN World Food Programme (WFP) Vulnerability Analysis and Mapping (VAM) data, published via HDX HAPI. Relevant prices are strictly `price_type == "Retail"` and `price_flag == "actual"` (forecasts and wholesale prices are excluded). Prices are reported in various units (KG, 50 KG, 90 KG, L, etc.) and are normalized to a canonical unit of 1 KG for solids ("KES/kg") or 1 L for liquids ("KES/L") before aggregation. The dashboard tracks seven canonical staple commodities selected by county coverage: Sugar, Wheat flour, Milk (cow, pasteurized), Maize (white, dry), Beans, Oil (vegetable, fortified), and Maize flour (white).
 
 ## IPC
 
