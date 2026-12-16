@@ -3,902 +3,638 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Kenya Food Pulse — Market Prices &amp; Food Insecurity</title>
+<title>Kenya Food Pulse — Staple food prices &amp; food insecurity by county</title>
+<meta name="description" content="Staple food prices and food insecurity across Kenya's 47 counties, from WFP market monitoring and IPC assessments.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E🌽%3C/text%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&family=Public+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 <!-- Leaflet 1.9.4 (pinned + SRI) -->
-<link
-  rel="stylesheet"
-  href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
-  integrity="sha384-sHL9NAb7lN7rfvG5lfHpm643Xkcjzp4jFvuavGOndn6pjVqS6ny56CAt3nsEVT4H"
-  crossorigin=""
->
-<script
-  src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
-  integrity="sha384-cxOPjt7s7Iz04uaHJceBmS+qpjv2JkIHNVcuOrM+YHwZOmJGBXI00mdUXEq65HTH"
-  crossorigin=""
-></script>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+  integrity="sha384-sHL9NAb7lN7rfvG5lfHpm643Xkcjzp4jFvuavGOndn6pjVqS6ny56CAt3nsEVT4H" crossorigin="">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+  integrity="sha384-cxOPjt7s7Iz04uaHJceBmS+qpjv2JkIHNVcuOrM+YHwZOmJGBXI00mdUXEq65HTH" crossorigin=""></script>
 <!-- Chart.js 4.4.1 (pinned + SRI) -->
-<script
-  src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"
-  integrity="sha384-dug+JxfBvklEQdJ4AYuBBAIScUz0bVN73xpy273gcAwHjb3qI0fXmuYNaNfdyYJG"
-  crossorigin=""
-></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"
+  integrity="sha384-dug+JxfBvklEQdJ4AYuBBAIScUz0bVN73xpy273gcAwHjb3qI0fXmuYNaNfdyYJG" crossorigin=""></script>
 <style>
-  * { box-sizing: border-box; margin: 0; padding: 0; }
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
   :root {
-    --bg: #f7f9fc;
+    --bg: #f6f3ec;
     --panel: #ffffff;
-    --text: #0f172a;
-    --muted: #64748b;
-    --slate: #e2e8f0;
-    --border: #cbd5e1;
-    --accent: #0ea5e9;
-    --accent-hover: #0284c7;
-    --empty-hatch: rgba(0,0,0,0.12);
+    --ink: #16242b;
+    --muted: #5a686d;
+    --line: #e3ddcf;
+    --line-strong: #cfc7b4;
+    --accent: #0f5e59;
+    --accent-soft: #e3efed;
+    --up: #a8431a;
+    --down: #1f6f80;
+    --radius: 12px;
+    --font: "Public Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+    --display: "Fraunces", Georgia, serif;
   }
-  body { font-family: -apple-system, BlinkMacSystemText, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; background: var(--bg); color: var(--text); }
-  a { color: var(--accent); text-decoration: none; }
-  a:hover { text-decoration: underline; }
+  html { font-size: 16px; }
+  body { font-family: var(--font); background: var(--bg); color: var(--ink); line-height: 1.45; -webkit-font-smoothing: antialiased; }
+  a { color: var(--accent); }
+  button, input, select { font: inherit; color: inherit; }
+  :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+  .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
-  /* Layout / app shell */
-  .app { display: flex; flex-direction: column; height: 100vh; overflow: hidden; }
-  header.toolbar { flex-shrink: 0; }
-  main.main { flex: 1; display: flex; overflow: hidden; position: relative; min-width: 0; }
-  aside.drawer { flex-shrink: 0; }
-  footer { flex-shrink: 0; }
-  .toolbar {
-    background: var(--panel);
-    border-bottom: 1px solid var(--border);
-    padding: 0.75rem 1rem;
-    display: flex;
-    align-items: center;
-    gap: 0.75rem;
-    flex-wrap: wrap;
-    z-index: 100;
-    min-width: 0;
+  .page { max-width: 1400px; margin: 0 auto; padding: 1.5rem 1.5rem 2rem; }
+
+  /* Masthead */
+  .masthead { display: flex; justify-content: space-between; align-items: flex-end; gap: 1.5rem; flex-wrap: wrap; margin-bottom: 1.25rem; }
+  .masthead h1 { font-family: var(--display); font-size: clamp(1.75rem, 3vw, 2.4rem); font-weight: 600; letter-spacing: -0.02em; line-height: 1.1; }
+  .masthead p.lede { color: var(--muted); font-size: 1rem; margin-top: 0.3rem; }
+  .dates { display: flex; flex-wrap: wrap; gap: 0.4rem 0.5rem; font-size: 0.85rem; }
+  .dates span { background: var(--panel); border: 1px solid var(--line); border-radius: 999px; padding: 0.3rem 0.75rem; color: var(--muted); }
+  .dates b { color: var(--ink); font-weight: 600; }
+
+  /* Summary */
+  .summary { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.75rem; margin-bottom: 1rem; }
+  .stat { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 1rem 1.1rem; text-align: left; min-width: 0; }
+  button.stat { cursor: pointer; }
+  button.stat:hover { border-color: var(--accent); }
+  .stat .k { font-size: 0.8rem; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; }
+  .stat .v { font-size: 1.7rem; font-weight: 700; letter-spacing: -0.02em; margin: 0.15rem 0 0.1rem; font-variant-numeric: tabular-nums; }
+  .stat .v small { font-size: 0.9rem; font-weight: 500; color: var(--muted); letter-spacing: 0; }
+  .stat .n { font-size: 0.85rem; color: var(--muted); }
+
+  /* Controls */
+  .controls { display: grid; grid-template-columns: minmax(180px, 260px) auto minmax(180px, 1fr); gap: 0.75rem; align-items: end; margin-bottom: 1rem; }
+  .field label, .field .lbl { display: block; font-size: 0.8rem; font-weight: 600; color: var(--muted); margin-bottom: 0.3rem; }
+  .field select, .field input { width: 100%; height: 44px; padding: 0 0.8rem; background: var(--panel); border: 1px solid var(--line-strong); border-radius: 10px; font-size: 0.95rem; }
+  .seg { display: inline-flex; background: #ece7da; border-radius: 10px; padding: 3px; height: 44px; max-width: 100%; }
+  .seg button { border: 0; background: transparent; padding: 0 1rem; border-radius: 8px; font-size: 0.92rem; font-weight: 600; color: var(--muted); cursor: pointer; white-space: nowrap; }
+  .seg button[aria-pressed="true"] { background: var(--accent); color: #fff; }
+  .viewswitch { display: none; }
+
+  /* Main */
+  .main { display: grid; grid-template-columns: minmax(0, 1fr) 420px; gap: 1rem; align-items: stretch; }
+  .mapcard, .panel { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
+  .mapcard { position: relative; min-height: 640px; }
+  #map { position: absolute; inset: 0; background: #eef1ee; }
+  .coverage { position: absolute; left: 50%; top: 12px; transform: translateX(-50%); z-index: 800; background: rgba(255,255,255,0.95); border: 1px solid var(--line); border-radius: 999px; padding: 0.3rem 0.8rem; font-size: 0.8rem; color: var(--muted); white-space: nowrap; max-width: calc(100% - 120px); overflow: hidden; text-overflow: ellipsis; pointer-events: none; }
+  .panel { display: flex; flex-direction: column; max-height: 760px; }
+  .panel-body { overflow-y: auto; padding: 1.1rem 1.2rem 1.25rem; }
+  .panel h2 { font-size: 1.3rem; font-weight: 700; letter-spacing: -0.01em; }
+  .panel .sub { color: var(--muted); font-size: 0.9rem; margin-top: 0.1rem; }
+  .panel h3 { font-size: 0.8rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); margin: 1.3rem 0 0.5rem; }
+  .back { display: inline-flex; align-items: center; gap: 0.35rem; min-height: 36px; padding: 0 0.7rem 0 0.5rem; margin: -0.2rem 0 0.7rem -0.5rem; background: transparent; border: 0; border-radius: 8px; color: var(--accent); font-weight: 600; font-size: 0.9rem; cursor: pointer; }
+  .back:hover { background: var(--accent-soft); }
+
+  .rows { list-style: none; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+  .rows li + li { border-top: 1px solid var(--line); }
+  .rows button { display: grid; grid-template-columns: 14px minmax(0, 1fr) auto; align-items: center; gap: 0.65rem; width: 100%; min-height: 44px; padding: 0.45rem 0.8rem; background: transparent; border: 0; text-align: left; font-size: 0.95rem; cursor: pointer; }
+  .rows button:hover { background: #faf8f2; }
+  .rows .sw { width: 14px; height: 14px; border-radius: 4px; border: 1px solid rgba(0,0,0,0.12); }
+  .rows .nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; }
+  .rows .val { font-variant-numeric: tabular-nums; font-weight: 600; white-space: nowrap; }
+  .rows .val.none { font-weight: 400; color: var(--muted); font-size: 0.85rem; }
+  .hatch { background: repeating-linear-gradient(45deg, #fff 0 3px, #b9b3a4 3px 4.5px); }
+  .note { font-size: 0.88rem; color: var(--muted); background: #faf8f2; border: 1px dashed var(--line-strong); border-radius: 10px; padding: 0.7rem 0.85rem; }
+  .up { color: var(--up); } .down { color: var(--down); }
+
+  /* County detail */
+  .price-hero { margin-top: 0.9rem; padding: 1rem 1.1rem; background: var(--accent-soft); border-radius: 10px; }
+  .price-hero .k { font-size: 0.8rem; font-weight: 600; color: var(--accent); text-transform: uppercase; letter-spacing: 0.05em; }
+  .price-hero .v { font-size: 2.2rem; font-weight: 700; letter-spacing: -0.02em; line-height: 1.15; font-variant-numeric: tabular-nums; }
+  .price-hero .v small { font-size: 1rem; font-weight: 500; color: var(--muted); }
+  .price-hero .n { font-size: 0.88rem; color: var(--muted); }
+  .chips { display: grid; grid-template-columns: 1fr 1fr; gap: 0.6rem; margin-top: 0.6rem; }
+  .chip { border: 1px solid var(--line); border-radius: 10px; padding: 0.65rem 0.8rem; }
+  .chip .k { font-size: 0.8rem; color: var(--muted); }
+  .chip .v { font-size: 1.05rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .chartbox { position: relative; height: 210px; }
+  .axisnote { font-size: 0.8rem; color: var(--muted); margin-top: 0.3rem; }
+  .ipc { border: 1px solid var(--line); border-radius: 10px; padding: 0.8rem 0.9rem; }
+  .ipc .v { font-size: 1.4rem; font-weight: 700; }
+  .ipc .bar { height: 8px; background: #efeadd; border-radius: 99px; margin: 0.45rem 0; overflow: hidden; }
+  .ipc .bar i { display: block; height: 100%; background: #c9423f; border-radius: 99px; }
+  .ipc p { font-size: 0.88rem; color: var(--muted); }
+  .markets { font-size: 0.92rem; }
+  details.more { margin-top: 1rem; font-size: 0.88rem; color: var(--muted); }
+  details.more summary { cursor: pointer; min-height: 32px; font-weight: 600; }
+
+  /* Leaflet controls */
+  .leaflet-container { font-family: var(--font); }
+  .leaflet-tile-pane { filter: grayscale(1) contrast(0.85); opacity: 0.4; }
+  .legend { background: rgba(255,255,255,0.97); border: 1px solid var(--line); border-radius: 10px; padding: 0.7rem 0.85rem; font-size: 0.82rem; min-width: 190px; box-shadow: 0 4px 14px rgba(22,36,43,0.08); }
+  .legend h4 { font-size: 0.85rem; font-weight: 700; margin-bottom: 0.1rem; }
+  .legend .dir { color: var(--muted); margin-bottom: 0.45rem; }
+  .legend .row { display: flex; align-items: center; gap: 0.5rem; padding: 1px 0; font-variant-numeric: tabular-nums; }
+  .legend .row i { width: 18px; height: 12px; border-radius: 3px; border: 1px solid rgba(0,0,0,0.12); flex-shrink: 0; }
+  .legend .row.nd { margin-top: 0.35rem; padding-top: 0.4rem; border-top: 1px solid var(--line); color: var(--muted); }
+  .resetbtn { background: #fff; border: 1px solid var(--line-strong); border-radius: 8px; padding: 0 0.8rem; height: 36px; font-size: 0.85rem; font-weight: 600; cursor: pointer; box-shadow: 0 2px 6px rgba(22,36,43,0.08); }
+  .resetbtn:hover { border-color: var(--accent); color: var(--accent); }
+  .leaflet-tooltip { font-size: 0.85rem; border-radius: 8px; border-color: var(--line); padding: 0.45rem 0.6rem; line-height: 1.4; }
+
+  footer { margin-top: 1.25rem; font-size: 0.82rem; color: var(--muted); line-height: 1.6; }
+  .fatal { padding: 2rem; color: #9a2a1c; }
+
+  @media (max-width: 1000px) {
+    .main { grid-template-columns: minmax(0, 1fr) 360px; }
+    .controls { grid-template-columns: 1fr 1fr; }
+    .controls .layerfield { grid-column: 1 / -1; grid-row: 2; }
   }
-  .toolbar h1 { font-size: 0.95rem; font-weight: 700; letter-spacing: -0.01em; }
-  .toolbar .divider { width: 1px; height: 1.2rem; background: var(--border); margin: 0 0.5rem; }
-  .control-group { display: flex; align-items: center; gap: 0.5rem; font-size: 0.85rem; color: var(--muted); min-width: 0; }
-  .control-group label { font-weight: 600; color: var(--text); margin-right: 0.25rem; white-space: nowrap; }
-  select { padding: 0.4rem 0.6rem; font-size: 0.85rem; border: 1px solid var(--border); border-radius: 6px; background: #fff; cursor: pointer; min-width: 0; }
-  select:focus { outline: 2px solid var(--accent); border-color: transparent; }
-  .layer-toggle { display: inline-flex; gap: 0.35rem; flex-shrink: 0; border: 1px solid var(--border); border-radius: 6px; background: #fff; padding: 0.2rem; white-space: nowrap; }
-  .layer-toggle button { padding: 0.3rem 0.55rem; font-size: 0.78rem; border: none; background: transparent; cursor: pointer; border-radius: 4px; color: var(--muted); white-space: nowrap; min-width: 0; flex: 0 0 auto; }
-  .drawer-header { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; }
-  .drawer-header-main { flex: 1; min-width: 0; }
-  .drawer-header h2 { margin: 0; font-size: 1rem; font-weight: 700; }
-  .drawer-header .subtitle { display: block; font-size: 0.75rem; color: var(--muted); margin-top: 0.15rem; }
-  .btn-reset { padding: 0.2rem 0.5rem; font-size: 0.8rem; border: 1px solid var(--border); border-radius: 4px; background: #fff; color: var(--muted); cursor: pointer; flex-shrink: 0; white-space: nowrap; }
-  .btn-reset:hover { background: var(--panel); color: var(--text); }
-  .layer-toggle button.active { background: var(--accent); color: #fff; font-weight: 600; }
-  .layer-toggle button.active:hover { background: var(--accent-hover); }
-
-  .main { flex: 1; display: flex; overflow: hidden; position: relative; min-width: 0; }
-
-  /* Map pane */
-  .map-wrap { flex: 1; position: relative; min-width: 0; }
-  #map { width: 100%; height: 100%; min-height: 400px; }
-  .map-legend {
-    position: absolute;
-    top: 1rem;
-    right: 1rem;
-    z-index: 50;
-    background: #fff;
-    border: 1px solid var(--border);
-    border-radius: 8px;
-    padding: 0.75rem;
-    font-size: 0.8rem;
-    box-shadow: 0 4px 12px rgba(0,0,0,0.1);
-    min-width: 150px;
-    display: none;
-  }
-  .map-legend.visible { display: block; }
-  .map-legend h4 { font-size: 0.75rem; margin-bottom: 0.5rem; color: var(--text); text-transform: uppercase; letter-spacing: 0.05em; }
-  .legend-stops { display: flex; gap: 4px; margin-bottom: 0.5rem; height: 14px; border-radius: 4px; overflow: hidden; border: 1px solid var(--border); }
-  .legend-stop { flex: 1; }
-  .legend-label { display: flex; justify-content: space-between; font-size: 0.7rem; color: var(--muted); }
-  .legend-nodata { display: flex; align-items: center; gap: 0.5rem; margin-top: 0.5rem; font-size: 0.7rem; color: var(--muted); }
-  .legend-nodata .swatch { width: 14px; height: 14px; background: var(--slate); border: 1px solid var(--border); border-radius: 2px; }
-
-  /* Drawer pane */
-  .drawer { width: 420px; max-width: 90vw; min-width: 260px; background: var(--panel); border-left: 1px solid var(--border); display: flex; flex-direction: column; overflow: hidden; z-index: 60; }
-  .drawer-header { padding: 0.75rem 1rem; border-bottom: 1px solid var(--border); background: var(--bg); }
-  .drawer-header h2 { font-size: 1rem; font-weight: 700; }
-  .drawer-header .subtitle { font-size: 0.75rem; color: var(--muted); margin-top: 0.15rem; }
-  .drawer-body { flex: 1; overflow-y: auto; padding: 1rem; }
-
-  /* KPI strip */
-  .kpi-strip { display: flex; gap: 0.6rem; flex-wrap: wrap; margin-bottom: 1rem; padding-bottom: 0.75rem; border-bottom: 1px solid var(--border); }
-  .kpi { flex: 1; min-width: 150px; background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 0.6rem; }
-  .kpi .kpi-label { font-size: 0.7rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
-  .kpi .kpi-value { font-size: 1.1rem; font-weight: 700; margin-top: 0.2rem; }
-  .kpi .kpi-badge { font-size: 0.68rem; padding: 0.12rem 0.5rem; border-radius: 10px; background: #e0f2fe; color: #0369a1; margin-top: 0.25rem; display: inline-block; }
-
-  /* County card */
-  .county-card { margin-bottom: 1rem; }
-  .county-card h3 { font-size: 1.15rem; font-weight: 700; margin-bottom: 0.15rem; }
-  .county-card .pcode { font-size: 0.75rem; color: var(--muted); font-family: monospace; margin-bottom: 0.5rem; }
-  .county-card .empty { color: var(--muted); font-style: italic; font-size: 0.85rem; padding: 1rem 0; text-align: center; }
-  .kpi-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0.6rem; margin-top: 0.75rem; min-width: 0; }
-  .kpi-item { background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 0.6rem; }
-  .kpi-item .label { font-size: 0.7rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
-  .kpi-item .value { font-size: 1rem; font-weight: 700; margin-top: 0.2rem; }
-  .kpi-item .unit { font-size: 0.7rem; color: var(--muted); margin-top: 0.1rem; }
-  .markets { margin-top: 0.75rem; font-size: 0.8rem; color: var(--muted); }
-  .markets b { color: var(--text); }
-
-  /* Chart */
-  .chart-wrap { margin-bottom: 1rem; }
-  .chart-wrap h4 { font-size: 0.85rem; font-weight: 700; margin-bottom: 0.5rem; }
-  .chart-empty { height: 200px; display: flex; align-items: center; justify-content: center; color: var(--muted); font-size: 0.85rem; }
-
-  /* Top movers */
-  .movers-wrap h4 { font-size: 0.85rem; font-weight: 700; margin-bottom: 0.5rem; }
-  table { width: 100%; border-collapse: collapse; font-size: 0.75rem; min-width: 0; }
-  th { text-align: left; color: var(--muted); padding: 0.35rem; border-bottom: 1px solid var(--border); font-weight: 600; cursor: pointer; user-select: none; white-space: nowrap; }
-  th:hover { color: var(--text); }
-  td { padding: 0.3rem; border-bottom: 1px solid var(--border); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  td .price { font-weight: 700; }
-  td .change { font-weight: 700; }
-  td .change.up { color: #dc2626; }
-  td .change.down { color: #15803d; }
-  td .change.zero { color: var(--muted); }
-  tr:nth-child(even) { background: #f8fafc; }
-
-  /* Responsive */
-  @media (max-width: 768px) {
-    .app { flex-direction: column; }
-    .main { flex-direction: column; }
-    .map-wrap { height: 55vh; }
-    .drawer { width: 100%; height: 45vh; border-left: none; border-top: 1px solid var(--border); min-width: 0; }
-    .toolbar { gap: 0.6rem; }
-    .layer-toggle button { padding: 0.25rem 0.45rem; font-size: 0.72rem; }
-  }
-  @media (max-width: 480px) {
-    .toolbar { padding: 0.6rem 0.8rem; gap: 0.75rem; }
-    .control-group { font-size: 0.8rem; }
-    .drawer { padding: 0; }
-    .drawer-body { padding: 0.75rem; }
-    .kpi-grid { grid-template-columns: 1fr; }
-    .layer-toggle button { padding: 0.25rem 0.4rem; font-size: 0.7rem; }
+  @media (max-width: 760px) {
+    .page { padding: 1rem 0.9rem 1.5rem; }
+    .summary { grid-template-columns: 1fr; gap: 0.5rem; }
+    .stat { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 0.75rem; align-items: center; padding: 0.7rem 0.9rem; }
+    .stat .k { grid-column: 1; } .stat .n { grid-column: 1; }
+    .stat .v { grid-column: 2; grid-row: 1 / span 2; font-size: 1.3rem; margin: 0; text-align: right; }
+    .controls { grid-template-columns: 1fr; }
+    .controls .layerfield { grid-column: auto; grid-row: auto; }
+    .seg { display: flex; width: 100%; }
+    .seg button { flex: 1; padding: 0 0.4rem; font-size: 0.88rem; }
+    .viewswitch { display: block; margin-bottom: 0.75rem; }
+    .main { display: block; }
+    .mapcard { min-height: 0; height: 62vh; min-height: 380px; }
+    .panel { max-height: none; margin-top: 0.75rem; }
+    body[data-view="map"]:not([data-selected]) .panel { display: none; }
+    body[data-view="list"] .mapcard { display: none; }
+    body[data-view="list"] .panel { margin-top: 0; }
+    .legend { font-size: 0.75rem; min-width: 0; padding: 0.5rem 0.6rem; }
+    .coverage { display: none; }
   }
 </style>
 </head>
-<body>
-<div class="app">
-  <header class="toolbar">
-    <h1>Kenya Food Pulse</h1>
-    <span class="divider"></span>
-    <div class="control-group">
-      <label>Commodity</label>
-      <select id="commodity-select"></select>
+<body data-view="map">
+<div class="page">
+  <header class="masthead">
+    <div>
+      <h1>Kenya Food Pulse</h1>
+      <p class="lede">Staple food prices and food insecurity across Kenya's 47 counties</p>
     </div>
-    <div class="divider"></span>
-    <div class="control-group">
-      <label>Map layer</label>
-      <div class="layer-toggle" id="layer-toggle">
-        <button type="button" data-layer="price" class="active" id="layer-price-btn">Retail Price (KES/kg)</button>
-        <button type="button" data-layer="change_3m">3-Month Change (%)</button>
-        <button type="button" data-layer="ipc_3plus">IPC Phase 3+ (%)</button>
-      </div>
-    </div>
+    <div class="dates" id="dates" aria-label="Reporting periods"></div>
   </header>
-  <main class="main">
-    <div class="map-wrap">
-      <div id="map"></div>
-      <div id="map-legend" class="map-legend"></div>
+
+  <section class="summary" id="summary" aria-label="National summary"></section>
+
+  <section class="controls" aria-label="Map controls">
+    <div class="field">
+      <label for="commodity">Commodity</label>
+      <select id="commodity"></select>
     </div>
-    <aside class="drawer">
-      <div class="drawer-header">
-        <div class="drawer-header-main">
-          <h2 id="drawer-title">Select a county</h2>
-          <div class="subtitle" id="drawer-subtitle">Tap a county on the map to view details</div>
-        </div>
-        <button type="button" id="clear-selection" class="btn-reset" title="Clear selection">✕</button>
+    <div class="field layerfield">
+      <span class="lbl" id="layer-lbl">Show on map</span>
+      <div class="seg" id="layers" role="group" aria-labelledby="layer-lbl">
+        <button type="button" data-layer="price" aria-pressed="true">Prices</button>
+        <button type="button" data-layer="change" aria-pressed="false">Price changes</button>
+        <button type="button" data-layer="ipc" aria-pressed="false">Food insecurity</button>
       </div>
-      <div class="drawer-body">
-        <!-- National KPI strip (always visible: national figures before any click) -->
-        <div class="kpi-strip" id="kpi-strip"></div>
+    </div>
+    <div class="field">
+      <label for="search">Find a county</label>
+      <input id="search" type="search" placeholder="e.g. Turkana" autocomplete="off">
+    </div>
+  </section>
 
-        <!-- Top movers (always visible: where food costs are rising) -->
-        <div class="movers-wrap" id="movers-wrap">
-          <h4>Top 5 Counties — 3-Month Price Spike</h4>
-          <table id="movers-table">
-            <thead><tr><th>County</th><th style="text-align:right">Latest</th><th style="text-align:right">3M Change</th><th style="text-align:right">IPC 3+</th></tr></thead>
-            <tbody id="movers-tbody"></tbody>
-          </table>
-        </div>
+  <div class="viewswitch">
+    <div class="seg" id="views" role="group" aria-label="View">
+      <button type="button" data-view="map" aria-pressed="true">Map</button>
+      <button type="button" data-view="list" aria-pressed="false">Counties</button>
+    </div>
+  </div>
 
-        <!-- Selected county card -->
-        <div class="county-card" id="county-card" style="display:none;">
-          <div id="county-price-block"></div>
-          <div id="county-ipc-block"></div>
-          <div class="markets" id="county-markets"></div>
-        </div>
-        <div id="county-empty" class="empty">Select a county on the map to view price and food-security details.</div>
-
-        <!-- Trend chart -->
-        <div class="chart-wrap" id="chart-wrap" style="display:none;">
-          <h4>18-Month Price Trend</h4>
-          <div class="chart-wrapper" style="position: relative; width: 100%; height: 220px; max-height: 220px; overflow: hidden;">
-            <canvas id="trend-chart"></canvas>
-          </div>
-        </div>
-      </div>
+  <main class="main">
+    <section class="mapcard" aria-label="Kenya county map">
+      <div id="map"></div>
+      <div class="coverage" id="coverage"></div>
+    </section>
+    <aside class="panel" aria-live="polite">
+      <div class="panel-body" id="panel"></div>
     </aside>
   </main>
 
-  <footer style="background:var(--panel);border-top:1px solid var(--border);padding:0.75rem 1rem;font-size:0.7rem;color:var(--muted);flex-shrink:0;">
-    Data: <a href="https://data.humdata.org/dataset/3ba4208a-4e5e-4bdd-926c-665e5ab9b7a9" target="_blank" rel="noopener">HDX HAPI — WFP Retail Food Prices</a> &middot;
-    <a href="https://data.humdata.org/dataset/3ba4208a-4e5e-4bdd-926c-665e5ab9b7a9" target="_blank" rel="noopener">HDX HAPI — IPC Food Security</a> &middot;
-    Boundaries: <a href="https://data.humdata.org/dataset/2c0b7571-4bef-4347-9b81-b2174c13f9ef" target="_blank" rel="noopener">OCHA COD-AB Kenya</a> &middot;
-    Basemap: &copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors.
-    <br>WFP/IPC data under <a href="https://data.humdata.org/terms" target="_blank" rel="noopener">CC BY-IGO</a>; boundaries under <a href="https://data.humdata.org/terms" target="_blank" rel="noopener">CC0</a>.
+  <footer>
+    Sources: <a href="https://data.humdata.org/dataset/3ba4208a-4e5e-4bdd-926c-665e5ab9b7a9" target="_blank" rel="noopener">WFP retail food prices (HDX HAPI)</a> ·
+    <a href="https://data.humdata.org/dataset/3ba4208a-4e5e-4bdd-926c-665e5ab9b7a9" target="_blank" rel="noopener">IPC food security (HDX HAPI)</a> ·
+    Boundaries: <a href="https://data.humdata.org/dataset/2c0b7571-4bef-4347-9b81-b2174c13f9ef" target="_blank" rel="noopener">OCHA COD-AB Kenya</a>.
+    WFP/IPC data under <a href="https://data.humdata.org/terms" target="_blank" rel="noopener">CC BY-IGO</a>; boundaries under CC0.
+    <span id="refreshed"></span>
   </footer>
 </div>
 
 <script>
-  const { Chart } = window.Chart;
+(function () {
+  'use strict';
 
-  // ---------------- State ----------------
-  let pulseData = null;
-  let geoData = null;
-  let selectedCommodity = null;
-  let activeLayer = 'price';
-  let selectedCountyPcode = null;
-  let map = null;
-  let geoLayer = null;
-  let trendChart = null;
+  // ---------- State ----------
+  let data = null, geo = null, map = null, geoLayer = null, legendCtl = null, chart = null, kenyaBounds = null;
+  const state = { commodity: null, layer: 'price', county: null, query: '' };
+  const TOTAL = 47;
 
-  const LAYER_LABELS = {
-    change_3m: '3-Month Price Change (%)',
-    ipc_3plus: 'IPC Phase 3+ (%)',
+  const SCALES = {
+    price:  ['#fdf1d3', '#f7cf85', '#ec9a45', '#cf5f26', '#8f2f14'],
+    ipc:    ['#fde8d8', '#f9b89a', '#ec7d62', '#c9423f', '#7d1a2a'],
+    change: ['#2c7a8c', '#9ccbd3', '#f1ede2', '#eeb07a', '#c2571c'],
   };
+  const NO_DATA = { fillColor: 'url(#kfp-hatch)', fillOpacity: 1, weight: 1, color: '#b9b3a4' };
 
-  // Return the canonical unit (KES/kg or KES/L) for the selected commodity,
-  // looking it up from any county that has price data for it.
-  function commodityUnit(commodity) {
-    if (!pulseData) return 'KES/kg';
-    for (const [, c] of Object.entries(pulseData.counties)) {
-      const com = c.commodities && c.commodities[commodity];
-      if (com && com.unit) return com.unit;
-    }
+  // ---------- Helpers ----------
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+  const num = (n, d = 1) => n == null ? '—' : n.toLocaleString('en-KE', { minimumFractionDigits: d, maximumFractionDigits: d });
+  const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+  function monthLabel(ym, short) {
+    if (!ym) return '—';
+    const [y, m] = ym.split('-');
+    const name = MONTHS[+m - 1] || '';
+    return (short ? name.slice(0, 3) : name) + ' ' + y;
+  }
+  function periodLabel(p) {
+    if (!p) return '—';
+    const parts = p.split(' to ');
+    if (parts.length !== 2) return p;
+    const a = parts[0].slice(0, 7), b = parts[1].slice(0, 7);
+    if (a === b) return monthLabel(a, true);
+    if (a.slice(0, 4) === b.slice(0, 4)) return monthLabel(a, true).split(' ')[0] + '–' + monthLabel(b, true);
+    return monthLabel(a, true) + ' – ' + monthLabel(b, true);
+  }
+  function median(arr) {
+    const s = [...arr].sort((a, b) => a - b), mid = Math.floor(s.length / 2);
+    return s.length % 2 ? s[mid] : (s[mid - 1] + s[mid]) / 2;
+  }
+  const signed = v => (v > 0 ? '↑ ' : v < 0 ? '↓ ' : '') + num(Math.abs(v)) + '%';
+  const dirClass = v => v > 0 ? 'up' : v < 0 ? 'down' : '';
+
+  const counties = () => Object.values(data.counties);
+  const com = c => c && c.commodities && c.commodities[state.commodity] || null;
+  function unit() {
+    for (const c of counties()) { const x = com(c); if (x && x.unit) return x.unit; }
     return 'KES/kg';
   }
+  const perUnit = () => unit() === 'KES/L' ? 'per litre' : 'per kg';
 
-  function updateLayerPriceButton() {
-    const btn = document.getElementById('layer-price-btn');
-    if (!btn) return;
-    const unit = commodityUnit(selectedCommodity);
-    btn.textContent = `Retail Price (${unit === 'KES/L' ? 'KES/L' : 'KES/kg'})`;
+  // Value of the active measure for one county (null = not reported)
+  function valueOf(c, layer = state.layer) {
+    if (!c) return null;
+    if (layer === 'ipc') return c.ipc ? c.ipc.phase_3_plus_pct : null;
+    const x = com(c);
+    if (!x) return null;
+    const v = layer === 'price' ? x.latest_kes : x.change_3m_pct;
+    return v == null ? null : v;
+  }
+  function formatValue(v, layer = state.layer) {
+    if (v == null) return null;
+    if (layer === 'price') return 'KES ' + num(v);
+    if (layer === 'change') return signed(v);
+    return num(v) + '%';
   }
 
-  // ---------------- Color scales ----------------
-  // Sequential YlOrBr (price)
-  const PRICE_STOPS = [
-    [0.0, '#ffffd9'], [0.2, '#fed976'], [0.4, '#fd8d3c'],
-    [0.6, '#f03b20'], [0.8, '#bd0026'], [1.0, '#7f0000'],
-  ];
-  // Diverging RdYlBu (change), centered at 0
-  const CHANGE_STOPS = [
-    [0.0, '#4575b4'], [0.25, '#74add1'], [0.45, '#abd9e9'],
-    [0.5, '#ffffbf'], [0.55, '#fdae61'], [0.75, '#f16913'], [1.0, '#7f3b08'],
-  ];
-  // Sequential YlOrRd (IPC)
-  const IPC_STOPS = [
-    [0.0, '#ffffcc'], [0.2, '#ffeda0'], [0.4, '#fed976'],
-    [0.6, '#fd8d3c'], [0.8, '#fc4e2a'], [1.0, '#bd0026'],
-  ];
-
-  function interpolateColor(stops, t) {
-    t = Math.max(0, Math.min(1, t));
-    for (let i = 0; i < stops.length - 1; i++) {
-      const [t0, c0] = stops[i];
-      const [t1, c1] = stops[i + 1];
-      if (t >= t0 && t <= t1) {
-        const local = (t - t0) / (t1 - t0);
-        const r = Math.round(hexR(c0) + (hexR(c1) - hexR(c0)) * local);
-        const g = Math.round(hexG(c0) + (hexG(c1) - hexG(c0)) * local);
-        const b = Math.round(hexB(c0) + (hexB(c1) - hexB(c0)) * local);
-        return `rgb(${r},${g},${b})`;
-      }
+  // Explicit numeric bands, so the legend says exactly what each colour means.
+  function bands(layer = state.layer) {
+    const vals = counties().map(c => valueOf(c, layer)).filter(v => v != null);
+    const colors = SCALES[layer];
+    if (!vals.length) return { vals, list: [] };
+    let edges;
+    if (layer === 'change') {
+      const m = Math.max(...vals.map(Math.abs)) || 1;
+      edges = [-m, -0.6 * m, -0.2 * m, 0.2 * m, 0.6 * m, m];
+    } else {
+      const lo = Math.min(...vals), hi = Math.max(...vals);
+      if (lo === hi) return { vals, list: [{ lo, hi, color: colors[2] }] };
+      const step = (hi - lo) / colors.length;
+      edges = colors.map((_, i) => lo + step * i).concat(hi);
     }
-    return stops[stops.length - 1][1];
+    return { vals, list: colors.map((color, i) => ({ lo: edges[i], hi: edges[i + 1], color })) };
   }
-  function hexR(c) { return parseInt(c.slice(1, 3), 16); }
-  function hexG(c) { return parseInt(c.slice(3, 5), 16); }
-  function hexB(c) { return parseInt(c.slice(5, 7), 16); }
-
-  // ---------------- getStyle (ADR: per-layer choropleth) ----------------
-  function getStyle(feature, activeLayer, activeCommodity, pulseData) {
-    const pcode = feature.properties.ADM1_PCODE;
-    const county = pulseData.counties[pcode];
-    if (!county) {
-      return { fillColor: '#e2e8f0', fillOpacity: 0.35, weight: 1, color: '#94a3b8', dashArray: '4,4' };
+  function colorFor(v, b) {
+    if (v == null || !b.list.length) return null;
+    for (let i = 0; i < b.list.length; i++) {
+      if (v < b.list[i].hi || i === b.list.length - 1) return b.list[i].color;
     }
-
-    let value = null;
-    let unitLabel = '';
-
-    if (activeLayer === 'price') {
-      const com = county.commodities && county.commodities[activeCommodity];
-      if (com && com.latest_kes != null) {
-        value = com.latest_kes;
-        unitLabel = com.unit || '1 KG';
-      }
-    } else if (activeLayer === 'change_3m') {
-      const com = county.commodities && county.commodities[activeCommodity];
-      if (com && com.change_3m_pct != null) {
-        value = com.change_3m_pct;
-      }
-    } else if (activeLayer === 'ipc_3plus') {
-      if (county.ipc) {
-        value = county.ipc.phase_3_plus_pct;
-      }
-    }
-
-    // No data for this layer
-    if (value == null) {
-      return { fillColor: '#e2e8f0', fillOpacity: 0.35, weight: 1, color: '#94a3b8', dashArray: '4,4' };
-    }
-
-    let color;
-    if (activeLayer === 'price') {
-      const vals = Object.values(pulseData.counties)
-        .map(c => c.commodities && c.commodities[activeCommodity] && c.commodities[activeCommodity].latest_kes)
-        .filter(v => v != null);
-      color = getQuantileColor(vals, value, PRICE_STOPS);
-    } else if (activeLayer === 'change_3m') {
-      const vals = Object.values(pulseData.counties)
-        .map(c => c.commodities && c.commodities[activeCommodity] && c.commodities[activeCommodity].change_3m_pct)
-        .filter(v => v != null);
-      color = getDivergingColor(vals, value, CHANGE_STOPS);
-    } else if (activeLayer === 'ipc_3plus') {
-      const vals = Object.values(pulseData.counties)
-        .map(c => c.ipc && c.ipc.phase_3_plus_pct)
-        .filter(v => v != null);
-      color = getQuantileColor(vals, value, IPC_STOPS);
-    }
-
-    return { fillColor: color, fillOpacity: 0.75, weight: 1, color: '#ffffff', dashArray: '' };
   }
 
-  function getQuantileColor(values, value, stops) {
-    if (values.length === 0) return '#e2e8f0';
-    const sorted = [...values].sort((a, b) => a - b);
-    const rank = sorted.filter(v => v <= value).length;
-    const t = rank / sorted.length;
-    return interpolateColor(stops, t);
+  // ---------- Header & summary ----------
+  function renderDates() {
+    const m = data.metadata;
+    $('dates').innerHTML =
+      `<span>Price data: <b>${esc(monthLabel(m.latest_price_month))}</b></span>` +
+      `<span>IPC assessment: <b>${esc(periodLabel(m.latest_ipc_period))}</b></span>`;
+    if (m.generated_at_utc) {
+      const d = new Date(m.generated_at_utc);
+      if (!isNaN(d)) $('refreshed').textContent = ' Files refreshed ' + d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) + ' — observation dates are shown above.';
+    }
   }
 
-  function getDivergingColor(values, value, stops) {
-    if (values.length === 0) return '#e2e8f0';
-    const absMax = Math.max(...values.map(Math.abs), Math.abs(value));
-    const t = absMax > 0 ? (value / absMax + 1) / 2 : 0.5;
-    return interpolateColor(stops, t);
+  function renderSummary() {
+    const priced = counties().filter(c => valueOf(c, 'price') != null);
+    const med = priced.length ? median(priced.map(c => valueOf(c, 'price'))) : null;
+    // Highest price: the true maximum, not the first county that has a value.
+    const top = priced.reduce((best, c) => !best || valueOf(c, 'price') > valueOf(best, 'price') ? c : best, null);
+    const assessed = counties().filter(c => c.ipc);
+    const people = assessed.reduce((a, c) => a + (c.ipc.phase_3_plus_pop || 0), 0);
+    const periods = new Set(assessed.map(c => c.ipc.period));
+
+    $('summary').innerHTML = `
+      <div class="stat">
+        <div class="k">Median price · ${esc(state.commodity)}</div>
+        <div class="v">${med != null ? 'KES ' + num(med) : '—'} <small>${perUnit()}</small></div>
+        <div class="n">Median across ${priced.length} reporting ${priced.length === 1 ? 'county' : 'counties'} of ${TOTAL}</div>
+      </div>
+      ${top ? `<button type="button" class="stat" id="stat-top" data-pcode="${esc(top.pcode)}">
+        <div class="k">Highest-price county</div>
+        <div class="v">${esc(top.name)}</div>
+        <div class="n">KES ${num(valueOf(top, 'price'))} ${perUnit()} · view county →</div>
+      </button>` : `<div class="stat"><div class="k">Highest-price county</div><div class="v">—</div><div class="n">No reported price for this commodity</div></div>`}
+      <div class="stat">
+        <div class="k">People in Crisis or worse</div>
+        <div class="v">${people ? people.toLocaleString('en-KE') : '—'}</div>
+        <div class="n">IPC Phase 3+ in ${assessed.length} assessed counties${periods.size > 1 ? ' · assessment periods vary' : ''}</div>
+      </div>`;
+    const btn = $('stat-top');
+    if (btn) btn.addEventListener('click', () => select(btn.dataset.pcode, true));
   }
 
-  // ---------------- Map setup ----------------
+  // ---------- Map ----------
   function initMap() {
-    map = L.map('map', { zoomControl: true }).setView([0.5, 37.9], 6);
+    map = L.map('map', { zoomSnap: 0.25, zoomDelta: 0.5, minZoom: 5, attributionControl: true });
+    // Standard OpenStreetMap tiles, muted in CSS (.leaflet-tile-pane) so the counties stay the focus
     L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
       attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
-      maxZoom: 18,
+      maxZoom: 12,
     }).addTo(map);
 
-    geoLayer = L.geoJSON(null, {
-      style: feature => getStyle(feature, activeLayer, selectedCommodity, pulseData),
-      onEachFeature: (feature, layer) => {
-        const pcode = String(feature.properties.ADM1_PCODE || '').trim().toUpperCase();
-        const c = pulseData.counties[pcode];
-        let name = c ? c.name : feature.properties.ADM1_EN;
-        let html = `<strong>${name}</strong><br>`;
-        if (activeLayer === 'price') {
-          const com = c && c.commodities && c.commodities[selectedCommodity];
-          if (com && com.latest_kes != null) {
-            html += `Latest price: KES ${com.latest_kes.toLocaleString(undefined, {minimumFractionDigits:1, maximumFractionDigits:1})} / ${com.unit}<br>`;
-          } else {
-            html += 'No WFP market data<br>';
-          }
-          if (c && c.ipc) {
-            html += `IPC 3+: ${c.ipc.phase_3_plus_pct.toLocaleString(undefined, {minimumFractionDigits:1, maximumFractionDigits:1})}%`;
-          } else {
-            html += 'No IPC data';
-          }
-        } else if (activeLayer === 'change_3m') {
-          const com = c && c.commodities && c.commodities[selectedCommodity];
-          if (com && com.change_3m_pct != null) {
-            const sign = com.change_3m_pct >= 0 ? '+' : '';
-            html += `3M change: ${sign}${com.change_3m_pct}%<br>`;
-          } else {
-            html += 'No WFP market data<br>';
-          }
-          if (c && c.ipc) {
-            html += `IPC 3+: ${c.ipc.phase_3_plus_pct.toLocaleString(undefined, {minimumFractionDigits:1, maximumFractionDigits:1})}%`;
-          } else {
-            html += 'No IPC data';
-          }
-        } else if (activeLayer === 'ipc_3plus') {
-          if (c && c.ipc) {
-            html += `IPC 3+: ${c.ipc.phase_3_plus_pct.toLocaleString(undefined, {minimumFractionDigits:1, maximumFractionDigits:1})}%<br>(${c.ipc.phase_3_plus_pop.toLocaleString()} people)`;
-          } else {
-            html += 'No IPC data<br>';
-          }
-          const com = c && c.commodities && c.commodities[selectedCommodity];
-          if (com && com.latest_kes != null) {
-            html += `Price: KES ${com.latest_kes.toLocaleString(undefined, {minimumFractionDigits:1, maximumFractionDigits:1})} / ${com.unit}`;
-          } else {
-            html += 'No WFP market data';
-          }
-        }
-        layer.bindTooltip(html, { sticky: true, opacity: 0.95 });
-        layer.on('click', (e) => {
-          L.DomEvent.stopPropagation(e);
-          selectCounty(pcode);
-        });
+    geoLayer = L.geoJSON(geo, {
+      onEachFeature: (f, layer) => {
+        const pcode = pcodeOf(f);
+        layer.bindTooltip('', { sticky: true, opacity: 1 });
+        layer.on('click', e => { L.DomEvent.stopPropagation(e); select(pcode, false); });
+        layer.on('mouseover', () => { if (pcode !== state.county) layer.setStyle({ weight: 2.5, color: '#16242b' }); });
+        layer.on('mouseout', () => { if (pcode !== state.county) layer.setStyle(styleFor(pcode, bands())); });
       },
     }).addTo(map);
 
-    map.on('click', () => {
-      if (selectedCountyPcode) {
-        selectedCountyPcode = null;
-        updateMapStyles();
-        updateDrawer(null);
-      }
-    });
+    kenyaBounds = geoLayer.getBounds();
+    resetView(false);
+    map.setMaxBounds(kenyaBounds.pad(0.6));
+    map.on('click', () => { if (state.county) select(null); });
+
+    // Hatch pattern for "no reported data"
+    const svg = map.getPanes().overlayPane.querySelector('svg');
+    if (svg) {
+      const defs = document.createElementNS('http://www.w3.org/2000/svg', 'defs');
+      defs.innerHTML = '<pattern id="kfp-hatch" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="7" height="7" fill="#f7f5ef"/><line x1="0" y1="0" x2="0" y2="7" stroke="#b9b3a4" stroke-width="2.2"/></pattern>';
+      svg.insertBefore(defs, svg.firstChild);
+    }
+
+    // Legend + reset as real Leaflet controls, so they always sit above the map
+    legendCtl = L.control({ position: 'bottomleft' });
+    legendCtl.onAdd = () => { const d = L.DomUtil.create('div', 'legend'); L.DomEvent.disableClickPropagation(d); return d; };
+    legendCtl.addTo(map);
+
+    const reset = L.control({ position: 'topright' });
+    reset.onAdd = () => {
+      const b = L.DomUtil.create('button', 'resetbtn');
+      b.type = 'button'; b.textContent = 'Reset to Kenya';
+      L.DomEvent.disableClickPropagation(b);
+      b.addEventListener('click', () => resetView(true));
+      return b;
+    };
+    reset.addTo(map);
+  }
+  const pcodeOf = f => String(f.properties.ADM1_PCODE || '').trim().toUpperCase();
+  function resetView(animate) { map.fitBounds(kenyaBounds, { padding: [16, 16], animate }); }
+
+  function styleFor(pcode, b) {
+    const color = colorFor(valueOf(data.counties[pcode]), b);
+    const base = color ? { fillColor: color, fillOpacity: 0.92, weight: 1, color: '#ffffff' } : { ...NO_DATA };
+    if (pcode === state.county) { base.weight = 3.5; base.color = '#16242b'; }
+    return base;
   }
 
-  function updateMapStyles() {
-    if (!geoLayer || !pulseData) return;
+  function tooltipFor(pcode, f) {
+    const c = data.counties[pcode];
+    const name = c ? c.name : f.properties.ADM1_EN;
+    const x = com(c);
+    const price = x && x.latest_kes != null ? `KES ${num(x.latest_kes)} ${perUnit()}` : 'No reported price';
+    const chg = x && x.change_3m_pct != null ? signed(x.change_3m_pct) + ' over 3 months' : 'No 3-month comparison';
+    const ipc = c && c.ipc ? `${num(c.ipc.phase_3_plus_pct)}% in Crisis or worse` : 'No IPC assessment';
+    const lines = state.layer === 'price' ? [price, ipc] : state.layer === 'change' ? [chg, price] : [ipc, price];
+    return `<strong>${esc(name)}</strong><br>${lines.map(esc).join('<br>')}`;
+  }
+
+  function renderMap() {
+    const b = bands();
+    let selectedLayer = null;
     geoLayer.eachLayer(layer => {
-      const feature = layer.feature;
-      const style = getStyle(feature, activeLayer, selectedCommodity, pulseData);
-      layer.setStyle(style);
-      // Rebuild tooltip with current layer/commodity context
-      const pcode = feature.properties.ADM1_PCODE;
-      const c = pulseData.counties[pcode];
-      let name = c ? c.name : feature.properties.ADM1_EN;
-      let html = `<strong>${name}</strong><br>`;
-      if (activeLayer === 'price') {
-        const com = c && c.commodities && c.commodities[selectedCommodity];
-        if (com && com.latest_kes != null) {
-          html += `Latest price: KES ${com.latest_kes.toLocaleString(undefined, {minimumFractionDigits:1, maximumFractionDigits:1})} / ${com.unit}<br>`;
-        } else {
-          html += 'No WFP market data<br>';
-        }
-        if (c && c.ipc) {
-          html += `IPC 3+: ${c.ipc.phase_3_plus_pct.toLocaleString(undefined, {minimumFractionDigits:1, maximumFractionDigits:1})}%`;
-        } else {
-          html += 'No IPC data';
-        }
-      } else if (activeLayer === 'change_3m') {
-        const com = c && c.commodities && c.commodities[selectedCommodity];
-        if (com && com.change_3m_pct != null) {
-          const sign = com.change_3m_pct >= 0 ? '+' : '';
-          html += `3M change: ${sign}${com.change_3m_pct}%<br>`;
-        } else {
-          html += 'No WFP market data<br>';
-        }
-        if (c && c.ipc) {
-          html += `IPC 3+: ${c.ipc.phase_3_plus_pct.toLocaleString(undefined, {minimumFractionDigits:1, maximumFractionDigits:1})}%`;
-        } else {
-          html += 'No IPC data';
-        }
-      } else if (activeLayer === 'ipc_3plus') {
-        if (c && c.ipc) {
-          html += `IPC 3+: ${c.ipc.phase_3_plus_pct.toLocaleString(undefined, {minimumFractionDigits:1, maximumFractionDigits:1})}%<br>(${c.ipc.phase_3_plus_pop.toLocaleString()} people)`;
-        } else {
-          html += 'No IPC data<br>';
-        }
-        const com = c && c.commodities && c.commodities[selectedCommodity];
-        if (com && com.latest_kes != null) {
-          html += `Price: KES ${com.latest_kes.toLocaleString(undefined, {minimumFractionDigits:1, maximumFractionDigits:1})} / ${com.unit}`;
-        } else {
-          html += 'No WFP market data';
-        }
-      }
-      layer.bindTooltip(html, { sticky: true, opacity: 0.95 });
+      const pcode = pcodeOf(layer.feature);
+      layer.setStyle(styleFor(pcode, b));
+      layer.setTooltipContent(tooltipFor(pcode, layer.feature));
+      if (pcode === state.county) selectedLayer = layer;
     });
-    updateLegend();
+    if (selectedLayer) selectedLayer.bringToFront();
+    renderLegend(b);
+
+    const n = b.vals.length;
+    $('coverage').textContent = state.layer === 'ipc'
+      ? `IPC assessments available for ${n} of ${TOTAL} counties`
+      : state.layer === 'price'
+        ? `Price observations available for ${n} of ${TOTAL} counties`
+        : `3-month comparison available for ${n} of ${TOTAL} counties`;
   }
 
-  function selectCounty(pcode) {
-    try {
-      console.debug('[selectCounty] pcode=', pcode, 'selectedCommodity=', selectedCommodity, 'activeLayer=', activeLayer);
-      selectedCountyPcode = pcode;
-      render();
-      // Re-apply highlight to the selected county layer (render() clears all styles via updateMapStyles)
-      if (geoLayer) {
-        geoLayer.eachLayer(layer => {
-          if (layer.feature.properties.ADM1_PCODE === pcode) {
-            layer.setStyle({ weight: 3, color: '#0ea5e9', fillOpacity: 0.85 });
-            layer.bringToFront();
-          }
-        });
-      }
-    } catch (err) {
-      console.error('[selectCounty] failed for pcode=', pcode, err);
-    }
+  function renderLegend(b) {
+    const el = legendCtl.getContainer();
+    const meta = {
+      price:  [`${state.commodity} — retail price`, `${unit()} · lower → higher`],
+      change: [`${state.commodity} — 3-month change`, 'Decrease · no change · increase'],
+      ipc:    ['IPC Phase 3+ (Crisis or worse)', '% of population · lower → higher'],
+    }[state.layer];
+    const range = r => state.layer === 'price' ? `${num(r.lo, 0)} – ${num(r.hi, 0)}`
+      : state.layer === 'ipc' ? `${num(r.lo, 0)}% – ${num(r.hi, 0)}%`
+      : `${r.lo > 0 ? '+' : ''}${num(r.lo, 0)}% to ${r.hi > 0 ? '+' : ''}${num(r.hi, 0)}%`;
+    const rows = b.list.length
+      ? b.list.map(r => `<div class="row"><i style="background:${r.color}"></i>${r.lo === r.hi ? formatValue(r.lo) : range(r)}</div>`).join('')
+      : '<div class="row" style="color:var(--muted)">Nothing reported for this view</div>';
+    el.innerHTML = `<h4>${esc(meta[0])}</h4><div class="dir">${esc(meta[1])}</div>${rows}
+      <div class="row nd"><i class="hatch"></i>No reported data</div>`;
   }
 
-  function updateLegend() {
-    const legend = document.getElementById('map-legend');
-    if (!pulseData) { legend.style.display = 'none'; return; }
-    const stopsEl = document.getElementById('legend-stops') || null;
-    const labelMin = document.getElementById('legend-min') || null;
-    const labelMax = document.getElementById('legend-max') || null;
-
-    // Build legend HTML
-    let stopsHtml = '';
-    let label = activeLayer === 'price' ? `Retail Price (${commodityUnit(selectedCommodity) === 'KES/L' ? 'KES/L' : 'KES/kg'})` : LAYER_LABELS[activeLayer];
-    let stops;
-    if (activeLayer === 'price') stops = PRICE_STOPS;
-    else if (activeLayer === 'change_3m') stops = CHANGE_STOPS;
-    else stops = IPC_STOPS;
-
-    // Compute min/max for labels
-    let values = [];
-    if (activeLayer === 'price' || activeLayer === 'change_3m') {
-      values = Object.values(pulseData.counties)
-        .map(c => {
-          const com = c.commodities && c.commodities[selectedCommodity];
-          return activeLayer === 'price' ? (com && com.latest_kes) : (com && com.change_3m_pct);
-        })
-        .filter(v => v != null);
-    } else {
-      values = Object.values(pulseData.counties)
-        .map(c => c.ipc && c.ipc.phase_3_plus_pct)
-        .filter(v => v != null);
-    }
-
-    const minV = values.length ? Math.min(...values) : 0;
-    const maxV = values.length ? Math.max(...values) : 0;
-
-    // Render color gradient
-    stopsHtml = '<div class="legend-stops">';
-    for (let i = 0; i <= 12; i++) {
-      const t = i / 12;
-      let color = interpolateColor(stops, t);
-      // For diverging, remap t so center is white
-      if (activeLayer === 'change_3m') {
-        color = interpolateColor(CHANGE_STOPS, t);
-      }
-      stopsHtml += `<div class="legend-stop" style="background:${color}"></div>`;
-    }
-    stopsHtml += '</div>';
-
-    legend.innerHTML = `
-      <h4>${label}</h4>
-      ${stopsHtml}
-      <div class="legend-label"><span>${minV != null ? minV.toFixed(1) : '—'}</span><span>${maxV != null ? maxV.toFixed(1) : '—'}</span></div>
-      <div class="legend-nodata"><div class="swatch"></div><span>No data</span></div>
-    `;
-    legend.classList.add('visible');
+  // ---------- Panel ----------
+  function renderPanel() {
+    if (chart) { chart.destroy(); chart = null; }
+    const c = state.county && data.counties[state.county];
+    if (c) { document.body.dataset.selected = '1'; renderCounty(c); }
+    else { delete document.body.dataset.selected; renderOverview(); }
   }
 
-  // ---------------- Drawer / KPIs ----------------
-  function formatNum(n, opts = {}) {
-    if (n == null) return '—';
-    return n.toLocaleString(undefined, { minimumFractionDigits: opts.minFD ?? 1, maximumFractionDigits: opts.maxFD ?? 1 });
+  function rowsHtml(list, b, layer) {
+    return `<ul class="rows">${list.map(c => {
+      const v = valueOf(c, layer), color = colorFor(v, b);
+      const txt = formatValue(v, layer);
+      return `<li><button type="button" data-pcode="${esc(c.pcode)}">
+        <span class="sw ${color ? '' : 'hatch'}" ${color ? `style="background:${color}"` : ''}></span>
+        <span class="nm">${esc(c.name)}</span>
+        <span class="val ${txt ? (layer === 'change' ? dirClass(v) : '') : 'none'}">${txt || 'No data'}</span>
+      </button></li>`;
+    }).join('')}</ul>`;
   }
 
-  function updateDrawer(pcode) {
-    const card = document.getElementById('county-card');
-    const empty = document.getElementById('county-empty');
-    const chartWrap = document.getElementById('chart-wrap');
-    const moversWrap = document.getElementById('movers-wrap');
-    const kpiStrip = document.getElementById('kpi-strip');
-
-    if (!pcode) {
-      // First screen: national figures + top movers are always visible
-      buildKpiStrip(kpiStrip);
-      buildTopMovers(moversWrap);
-      card.style.display = 'none';
-      empty.style.display = 'block';
-      chartWrap.style.display = 'none';
-      document.getElementById('drawer-title').textContent = 'Select a county';
-      document.getElementById('drawer-subtitle').textContent = 'Tap a county on the map to view details';
-      return;
-    }
-
-    const c = pulseData.counties[String(pcode || '').trim().toUpperCase()];
-    if (!c) {
-      console.warn('[updateDrawer] county not found for pcode=', pcode, 'available keys=', Object.keys(pulseData.counties || {}).slice(0, 5));
-      return;
-    }
-
-    document.getElementById('drawer-title').textContent = c.name;
-    document.getElementById('drawer-subtitle').textContent = `P-code ${c.pcode}`;
-
-    // National KPI strip (per selected commodity)
-    buildKpiStrip(kpiStrip);
-
-    card.style.display = 'block';
-    empty.style.display = 'none';
-
-    // Price block
-    const priceBlock = document.getElementById('county-price-block');
-    const com = c.commodities && c.commodities[selectedCommodity];
-    if (com && com.latest_kes != null) {
-      priceBlock.innerHTML = `
-        <div class="kpi-grid">
-          <div class="kpi-item">
-            <div class="label">Latest Price</div>
-            <div class="value">KES ${formatNum(com.latest_kes)}</div>
-            <div class="unit">${com.unit}</div>
-          </div>
-          <div class="kpi-item">
-            <div class="label">3-Month Change</div>
-            <div class="value ${com.change_3m_pct == null ? '' : (com.change_3m_pct >= 0 ? 'up' : 'down')}">${formatNum(com.change_3m_pct, { minFD: 1, maxFD: 1 })}%</div>
-            <div class="unit">${com.change_3m_pct == null ? '—' : ''}</div>
-          </div>
-          <div class="kpi-item">
-            <div class="label">12-Month Change</div>
-            <div class="value ${com.change_12m_pct == null ? '' : (com.change_12m_pct >= 0 ? 'up' : 'down')}">${formatNum(com.change_12m_pct, { minFD: 1, maxFD: 1 })}%</div>
-            <div class="unit">${com.change_12m_pct == null ? '—' : ''}</div>
-          </div>
-          <div class="kpi-item">
-            <div class="label">IPC Phase 3+</div>
-            <div class="value">${c.ipc ? formatNum(c.ipc.phase_3_plus_pct, { minFD: 1, maxFD: 1 }) + '%' : '—'}</div>
-            <div class="unit">${c.ipc ? c.ipc.phase_3_plus_pop.toLocaleString() + ' people' : 'no data'}</div>
-          </div>
-        </div>
-      `;
-    } else {
-      priceBlock.innerHTML = '<div class="empty">No WFP market price data for this county.</div>';
-    }
-
-    // Markets
-    const marketsEl = document.getElementById('county-markets');
-    if (c.markets && c.markets.length) {
-      marketsEl.innerHTML = '<b>Monitored markets:</b> ' + c.markets.join(', ');
-    } else {
-      marketsEl.innerHTML = '<b>Monitored markets:</b> none';
-    }
-
-    // Trend chart
-    if (com && com.history && com.history.length > 0) {
-      chartWrap.style.display = 'block';
-      renderTrendChart(com.history, c.name, selectedCommodity);
-    } else {
-      chartWrap.style.display = 'none';
-    }
-
-    // Top movers
-    buildTopMovers(moversWrap);
-  }
-
-  function buildKpiStrip(container) {
-    if (!pulseData || !selectedCommodity) { container.innerHTML = ''; return; }
-    const vals = Object.values(pulseData.counties)
-      .map(c => c.commodities && c.commodities[selectedCommodity] && c.commodities[selectedCommodity].latest_kes)
-      .filter(v => v != null);
-    const median = vals.length ? medianOf(vals) : null;
-    const maxEntry = Object.entries(pulseData.counties)
-      .map(([p, c]) => ({ pcode: p, ...c }))
-      .reduce((max, e) => {
-        const com = e.commodities && e.commodities[selectedCommodity];
-        if (!com || com.latest_kes == null) return max;
-        if (!max) return e;
-        const maxCom = max.commodities && max.commodities[selectedCommodity];
-        return com.latest_kes > maxCom.latest_kes ? e : max;
-      }, null);
-    let highestName = '—', highestVal = null;
-    if (maxEntry) {
-      const com = maxEntry.commodities[selectedCommodity];
-      highestName = maxEntry.name;
-      highestVal = com.latest_kes;
-    }
-    const totalIpc = Object.values(pulseData.counties)
-      .map(c => c.ipc && c.ipc.phase_3_plus_pop)
-      .filter(v => v != null)
-      .reduce((a, b) => a + b, 0);
-
-    container.innerHTML = `
-      <div class="kpi">
-        <div class="kpi-label">National Median Price</div>
-        <div class="kpi-value">${median != null ? 'KES ' + formatNum(median) : '—'}</div>
-        <div class="kpi-badge">${selectedCommodity}</div>
-      </div>
-      <div class="kpi">
-        <div class="kpi-label">Highest Price County</div>
-        <div class="kpi-value">${highestVal != null ? 'KES ' + formatNum(highestVal) : '—'}</div>
-        <div class="kpi-badge">${highestName}</div>
-      </div>
-      <div class="kpi">
-        <div class="kpi-label">Total IPC Phase 3+</div>
-        <div class="kpi-value">${totalIpc != null && totalIpc > 0 ? totalIpc.toLocaleString() : '—'} people</div>
-        <div class="kpi-badge">all counties</div>
-      </div>
-    `;
-  }
-
-  function medianOf(arr) {
-    const s = [...arr].sort((a, b) => a - b);
-    const mid = Math.floor(s.length / 2);
-    return s.length % 2 === 0 ? (s[mid - 1] + s[mid]) / 2 : s[mid];
-  }
-
-  function buildTopMovers(container) {
-    const tbody = document.getElementById('movers-tbody');
-    if (!pulseData || !selectedCommodity) { container.style.display = 'none'; return; }
-    const entries = [];
-    for (const [pcode, c] of Object.entries(pulseData.counties)) {
-      const com = c.commodities && c.commodities[selectedCommodity];
-      if (com && com.change_3m_pct != null) {
-        entries.push({
-          name: c.name,
-          pcode,
-          latest: com.latest_kes,
-          change: com.change_3m_pct,
-          ipcPct: c.ipc ? c.ipc.phase_3_plus_pct : null,
-        });
-      }
-    }
-    entries.sort((a, b) => b.change - a.change);
-    const top5 = entries.slice(0, 5);
-    if (top5.length === 0) { container.style.display = 'none'; return; }
-    container.style.display = 'block';
-    tbody.innerHTML = top5.map(e => {
-      const sign = e.change >= 0 ? '+' : '';
-      const cls = e.change >= 0 ? 'up' : (e.change < 0 ? 'down' : 'zero');
-      const ipcCell = e.ipcPct != null ? `${e.ipcPct.toFixed(1)}%` : '—';
-      return `<tr>
-        <td>${e.name}</td>
-        <td style="text-align:right"><span class="price">KES ${formatNum(e.latest)}</span></td>
-        <td style="text-align:right"><span class="change ${cls}">${sign}${e.change}%</span></td>
-        <td style="text-align:right">${ipcCell}</td>
-      </tr>`;
-    }).join('');
-  }
-
-  // ---------------- Trend chart ----------------
-  function renderTrendChart(history, countyName, commodity) {
-    try {
-      const ctx = document.getElementById('trend-chart').getContext('2d');
-    if (trendChart) { trendChart.destroy(); trendChart = null; }
-
-    // National median series per month (for dashed reference)
-    // Collect each county's price for every month in the selected county's history,
-    // then compute the cross-county median for each month.
-    const labels = history.map(h => h.date);
-    const monthlyMedians = {};
-    labels.forEach(m => { monthlyMedians[m] = []; });
-    Object.values(pulseData.counties).forEach(c => {
-      const com = c.commodities && c.commodities[selectedCommodity];
-      if (!com || !com.history) return;
-      const byMonth = {};
-      com.history.forEach(pt => { byMonth[pt.date] = pt.price; });
-      labels.forEach(m => {
-        if (byMonth[m] != null) monthlyMedians[m].push(byMonth[m]);
-      });
+  function renderOverview() {
+    const b = bands();
+    const q = state.query.trim().toLowerCase();
+    const sorted = counties().slice().sort((a, z) => {
+      const va = valueOf(a), vz = valueOf(z);
+      if (va == null && vz == null) return a.name.localeCompare(z.name);
+      if (va == null) return 1; if (vz == null) return -1;
+      return vz - va;
     });
-    const medianByMonth = {};
-    Object.entries(monthlyMedians).forEach(([m, prices]) => {
-      medianByMonth[m] = prices.length ? medianOf(prices) : null;
-    });
+    const list = q ? sorted.filter(c => c.name.toLowerCase().includes(q)) : sorted;
 
-    const countyPrices = history.map(h => h.price);
-    const medianLine = labels.map(l => medianByMonth[l] ?? null);
+    const movers = counties().filter(c => valueOf(c, 'change') != null && valueOf(c, 'change') > 0)
+      .sort((a, z) => valueOf(z, 'change') - valueOf(a, 'change')).slice(0, 5);
+    const moversHtml = q ? '' : `
+      <h3>Largest 3-month price increases</h3>
+      ${movers.length ? rowsHtml(movers, bands('change'), 'change')
+        : `<p class="note">No county has a 3-month comparison showing an increase for ${esc(state.commodity)} yet. This appears once two observations three months apart are reported.</p>`}`;
 
-    trendChart = new Chart(ctx, {
+    const measure = { price: `${state.commodity} price, ${unit()}`, change: '3-month price change', ipc: 'share of people in Crisis or worse' }[state.layer];
+    $('panel').innerHTML = `
+      <h2>National overview</h2>
+      <p class="sub">Select a county on the map or in the list to see its details.</p>
+      ${moversHtml}
+      <h3>${q ? `Counties matching “${esc(state.query.trim())}”` : 'All counties'} · ${esc(measure)}</h3>
+      ${list.length ? rowsHtml(list, b, state.layer) : '<p class="note">No county matches that name.</p>'}`;
+  }
+
+  function renderCounty(c) {
+    const x = com(c);
+    const hist = x && x.history || [];
+    const last = hist.length ? hist[hist.length - 1].date : null;
+    const chip = (label, v) => `<div class="chip"><div class="k">${label}</div>
+      <div class="v ${v == null ? '' : dirClass(v)}">${v == null ? '<span style="font-weight:500;color:var(--muted);font-size:0.9rem">Not enough data</span>' : signed(v)}</div></div>`;
+
+    const priceHtml = x && x.latest_kes != null ? `
+      <div class="price-hero">
+        <div class="k">${esc(state.commodity)} · latest price</div>
+        <div class="v">KES ${num(x.latest_kes)} <small>${perUnit()}</small></div>
+        <div class="n">Observed ${esc(monthLabel(last))}</div>
+      </div>
+      <div class="chips">${chip('Over 3 months', x.change_3m_pct)}${chip('Over 12 months', x.change_12m_pct)}</div>
+      <h3>Price history</h3>
+      ${hist.length > 1 ? '<div class="chartbox"><canvas id="trend" role="img" aria-label="Price history chart"></canvas></div><p class="axisnote">The vertical axis does not start at zero.</p>'
+        : '<p class="note">Only one price observation so far — a trend will appear once more months are reported.</p>'}`
+      : `<p class="note" style="margin-top:0.9rem">No reported price for ${esc(state.commodity)} in this county. This means no market observation was published — not a price of zero.</p>`;
+
+    const ipcHtml = c.ipc ? `
+      <div class="ipc">
+        <div class="v">${num(c.ipc.phase_3_plus_pct)}% <span style="font-size:0.95rem;font-weight:500;color:var(--muted)">of people</span></div>
+        <div class="bar"><i style="width:${Math.min(100, c.ipc.phase_3_plus_pct)}%"></i></div>
+        <p><b style="color:var(--ink)">${(c.ipc.phase_3_plus_pop || 0).toLocaleString('en-KE')} people</b> in IPC Phase 3+ — Crisis or worse: households that cannot meet food needs without depleting assets or going hungry.</p>
+        <p style="margin-top:0.3rem">Assessment period: ${esc(periodLabel(c.ipc.period))}</p>
+      </div>` : '<p class="note">No IPC assessment published for this county.</p>';
+
+    $('panel').innerHTML = `
+      <button type="button" class="back" id="back">← Back to overview</button>
+      <h2>${esc(c.name)}</h2>
+      <p class="sub">${last ? 'Latest price report: ' + esc(monthLabel(last)) : 'County profile'}</p>
+      ${priceHtml}
+      <h3>Food insecurity</h3>
+      ${ipcHtml}
+      <h3>Monitored markets</h3>
+      <p class="markets">${c.markets && c.markets.length ? esc(c.markets.join(', ')) : '<span style="color:var(--muted)">No WFP-monitored markets in this county.</span>'}</p>
+      <details class="more"><summary>Source details</summary>
+        <p>County P-code: ${esc(c.pcode)} · Prices: WFP retail food prices · Food insecurity: IPC analysis.</p>
+      </details>`;
+    $('back').addEventListener('click', () => select(null));
+    if (hist.length > 1) drawChart(c, hist);
+  }
+
+  function drawChart(c, hist) {
+    // Median across reporting counties for each month in this county's history
+    const byMonth = {};
+    counties().forEach(o => { const x = com(o); (x && x.history || []).forEach(p => { (byMonth[p.date] = byMonth[p.date] || []).push(p.price); }); });
+    const labels = hist.map(h => monthLabel(h.date, true));
+    chart = new window.Chart($('trend').getContext('2d'), {
       type: 'line',
-      data: {
-        labels,
-        datasets: [
-          {
-            label: `${commodity} — ${countyName}`,
-            data: countyPrices,
-            borderColor: '#0ea5e9',
-            backgroundColor: 'rgba(14,165,233,0.1)',
-            fill: false,
-            tension: 0.3,
-            pointRadius: 2,
-            pointHoverRadius: 4,
-          },
-          {
-            label: 'National median',
-            data: medianLine,
-            borderColor: '#94a3b8',
-            borderDash: [6, 4],
-            backgroundColor: 'transparent',
-            fill: false,
-            tension: 0,
-            pointRadius: 0,
-          },
-        ],
-      },
+      data: { labels, datasets: [
+        { label: c.name, data: hist.map(h => h.price), borderColor: '#0f5e59', backgroundColor: '#0f5e59', borderWidth: 2.5, tension: 0.25, pointRadius: 4, pointHoverRadius: 6 },
+        { label: 'Median, reporting counties', data: hist.map(h => byMonth[h.date] ? median(byMonth[h.date]) : null), borderColor: '#9a917c', backgroundColor: '#9a917c', borderDash: [6, 4], borderWidth: 2, tension: 0, pointRadius: 2 },
+      ] },
       options: {
-        responsive: true,
-        maintainAspectRatio: false,
-        plugins: { legend: { position: 'top', labels: { font: { size: 10 } } } },
+        responsive: true, maintainAspectRatio: false, animation: false,
+        interaction: { mode: 'index', intersect: false },
+        plugins: {
+          legend: { position: 'bottom', labels: { font: { size: 12, family: 'Public Sans' }, boxWidth: 14, usePointStyle: true } },
+          tooltip: { callbacks: { label: ctx => `${ctx.dataset.label}: KES ${num(ctx.parsed.y)}` } },
+        },
         scales: {
-          y: { beginAtZero: false, title: { display: true, text: `KES per ${commodityUnit(commodity) === 'KES/L' ? 'liter' : 'kg'}`, font: { size: 10 } } },
-          x: { title: { display: true, text: 'Month', font: { size: 10 } } },
+          y: { beginAtZero: false, grace: '10%', ticks: { font: { size: 12 } }, title: { display: true, text: `KES ${perUnit()}`, font: { size: 11 } }, grid: { color: '#efeadd' } },
+          x: { ticks: { font: { size: 12 } }, grid: { display: false } },
         },
       },
     });
-    } catch (err) {
-      console.error('[renderTrendChart] failed for county=', countyName, 'commodity=', commodity, err);
+  }
+
+  // ---------- Actions ----------
+  function select(pcode, zoom) {
+    state.county = pcode || null;
+    renderMap();
+    renderPanel();
+    if (state.county && zoom && document.body.dataset.view !== 'list') {
+      geoLayer.eachLayer(l => { if (pcodeOf(l.feature) === state.county) map.fitBounds(l.getBounds(), { padding: [80, 80], maxZoom: 8 }); });
+    }
+    if (state.county && window.matchMedia('(max-width: 760px)').matches) {
+      document.querySelector('.panel').scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
   }
+  function setView(v) {
+    document.body.dataset.view = v;
+    $('views').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.view === v)));
+    if (v === 'map' && map) setTimeout(() => map.invalidateSize(), 0);
+  }
+  function renderAll() { renderSummary(); renderMap(); renderPanel(); }
 
-  // ---------------- Render loop ----------------
-  function render() {
-    if (!geoLayer || !pulseData) return;
-    updateMapStyles();
-    // Always update the drawer: null = first screen (national figures + top movers),
-    // pcode = county detail view. KPI strip and top movers are always visible.
-    updateDrawer(selectedCountyPcode);
+  function bind() {
+    $('commodity').addEventListener('change', e => { state.commodity = e.target.value; renderAll(); });
+    $('layers').addEventListener('click', e => {
+      const b = e.target.closest('button[data-layer]'); if (!b) return;
+      state.layer = b.dataset.layer;
+      $('layers').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+      renderMap(); renderPanel();
+    });
+    $('views').addEventListener('click', e => { const b = e.target.closest('button[data-view]'); if (b) setView(b.dataset.view); });
+    $('search').addEventListener('input', e => {
+      state.query = e.target.value;
+      if (state.county) { state.county = null; renderMap(); }
+      if (state.query && window.matchMedia('(max-width: 760px)').matches) setView('list');
+      renderPanel();
+    });
+    $('search').addEventListener('keydown', e => {
+      if (e.key !== 'Enter') return;
+      const first = $('panel').querySelector('.rows:last-of-type button[data-pcode]');
+      if (first && state.query.trim()) { e.preventDefault(); select(first.dataset.pcode, true); }
+    });
+    $('panel').addEventListener('click', e => {
+      const b = e.target.closest('.rows button[data-pcode]');
+      if (b) select(b.dataset.pcode, true);
+    });
   }
 
-  // ---------------- Init ----------------
+  // ---------- Init ----------
   async function init() {
-    try {
-      // Load data
-      const [geoResp, dataResp] = await Promise.all([
-        fetch('data/kenya_counties.geojson'),
-        fetch('data/pulse_data.json'),
-      ]);
-      if (!geoResp.ok || !dataResp.ok) {
-        document.body.innerHTML = '<div style="padding:2rem;color:#dc2626;">Failed to load data files. Ensure data/kenya_counties.geojson and data/pulse_data.json exist.</div>';
-        return;
-      }
-      geoData = await geoResp.json();
-      pulseData = await dataResp.json();
+    const [g, d] = await Promise.all([fetch('data/kenya_counties.geojson'), fetch('data/pulse_data.json')]);
+    if (!g.ok || !d.ok) throw new Error('Could not load data/kenya_counties.geojson and data/pulse_data.json.');
+    geo = await g.json(); data = await d.json();
 
-      // Populate commodity selector
-      const commodities = pulseData.metadata.commodities || [];
-      const select = document.getElementById('commodity-select');
-      commodities.forEach(c => {
-        const o = document.createElement('option');
-        o.value = c;
-        o.textContent = c;
-        select.appendChild(o);
-      });
-      selectedCommodity = commodities[0] || null;
-      if (select) select.value = selectedCommodity;
+    const list = data.metadata.commodities || [];
+    $('commodity').innerHTML = list.map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join('');
+    state.commodity = list[0] || null;
 
-      initMap();
-      geoLayer.addData(geoData);
-      if (map) map.invalidateSize();
-      render();
-      updateLayerPriceButton();
-
-      // Event listeners
-      select.addEventListener('change', (e) => {
-        selectedCommodity = e.target.value;
-        updateLayerPriceButton();
-        render();
-      });
-
-      document.getElementById('layer-toggle').addEventListener('click', (e) => {
-        const btn = e.target.closest('button');
-        if (!btn || !btn.dataset.layer) return;
-        document.getElementById('layer-toggle').querySelectorAll('button').forEach(b => b.classList.remove('active'));
-        btn.classList.add('active');
-        activeLayer = btn.dataset.layer;
-        render();
-      });
-
-      document.getElementById('clear-selection').addEventListener('click', () => {
-        selectedCountyPcode = null;
-        updateDrawer(null);
-        render();
-      });
-    } catch (err) {
-      console.error('Init error:', err);
-      document.body.innerHTML = '<div style="padding:2rem;color:#dc2626;font-family:sans-serif;">' +
-        '<strong>Error initializing app:</strong> ' + (err.message || err) +
-        '<br><br>Open the browser console (F12) for details.</div>';
-    }
+    renderDates();
+    initMap();
+    bind();
+    renderAll();
   }
-
   init().catch(err => {
     console.error(err);
-    document.body.innerHTML = '<div style="padding:2rem;color:#dc2626;">Error initializing app: ' + (err.message || err) + '</div>';
+    document.querySelector('.main').innerHTML = `<div class="fatal"><strong>The dashboard could not load.</strong> ${esc(err.message || err)}</div>`;
   });
+})();
 </script>
 </body>
 </html>
