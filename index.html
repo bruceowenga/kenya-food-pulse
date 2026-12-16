@@ -89,7 +89,7 @@
   .compare-controls label { font-size: 0.75rem; font-weight: 700; text-transform: uppercase; color: var(--muted); margin: 0; white-space: nowrap; }
   .compare-controls select { flex: 1; min-width: 140px; padding: 0.45rem 0.7rem; border: 1px solid var(--line); border-radius: 6px; background: #fff; font-size: 0.9rem; font-family: var(--font); }
   .compare-controls select:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
-  .compare-controls button { padding: 0.45rem 0.75rem; border: 1px solid var(--line); border-radius: 6px; background: #fff; font-size: 0.85rem; cursor: pointer; }
+  .compare-controls button { padding: 0.45rem 0.75rem; border: 1px solid var(--line); border-radius: 6px; background: #fff; font-size: 0.85rem; cursor: pointer; white-space: nowrap; }
   .compare-controls button:hover { border-color: var(--accent); color: var(--accent); }
   .compare-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; margin: 0.5rem 0 1rem; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: #fff; }
   .compare-col { padding: 0.85rem 0.8rem; display: flex; flex-direction: column; gap: 0.45rem; border-right: 1px solid var(--line); }
@@ -133,12 +133,12 @@
   /* Leaflet controls */
   .leaflet-container { font-family: var(--font); }
   .leaflet-tile-pane { filter: grayscale(1) contrast(0.85); opacity: 0.4; }
-  .legend { background: rgba(255,255,255,0.97); border: 1px solid var(--line); border-radius: 10px; padding: 0.7rem 0.85rem 1rem; font-size: 0.82rem; min-width: 190px; box-shadow: 0 4px 14px rgba(22,36,43,0.08); }
-  .legend h4 { font-size: 0.85rem; font-weight: 700; margin-bottom: 0.1rem; }
-  .legend .dir { color: var(--muted); margin-bottom: 0.45rem; }
-  .legend .row { display: flex; align-items: center; gap: 0.5rem; padding: 1px 0; font-variant-numeric: tabular-nums; }
-  .legend .row i { width: 18px; height: 12px; border-radius: 3px; border: 1px solid rgba(0,0,0,0.12); flex-shrink: 0; }
-  .legend .row.nd { margin-top: 0.35rem; padding-top: 0.4rem; border-top: 1px solid var(--line); color: var(--muted); }
+  .legend { background: rgba(255,255,255,0.97); border: 1px solid var(--line); border-radius: 10px; padding: 0.55rem 0.7rem 0.65rem; font-size: 0.78rem; min-width: 190px; max-height: calc(100% - 2rem); overflow-y: auto; box-shadow: 0 4px 14px rgba(22,36,43,0.08); }
+  .legend h4 { font-size: 0.8rem; font-weight: 700; margin: 0 0 0.15rem; }
+  .legend .dir { color: var(--muted); margin-bottom: 0.3rem; font-size: 0.72rem; }
+  .legend .row { display: flex; align-items: center; gap: 0.4rem; padding: 0.5px 0; line-height: 1.15; font-variant-numeric: tabular-nums; }
+  .legend .row i { width: 16px; height: 10px; border-radius: 3px; border: 1px solid rgba(0,0,0,0.12); flex-shrink: 0; }
+  .legend .row.nd { margin-top: 0.25rem; padding-top: 0.3rem; border-top: 1px solid var(--line); color: var(--muted); }
   .resetbtn { background: #fff; border: 1px solid var(--line-strong); border-radius: 8px; padding: 0 0.8rem; height: 36px; font-size: 0.85rem; font-weight: 600; cursor: pointer; box-shadow: 0 2px 6px rgba(22,36,43,0.08); }
   .resetbtn:hover { border-color: var(--accent); color: var(--accent); }
   .leaflet-tooltip { font-size: 0.85rem; border-radius: 8px; border-color: var(--line); padding: 0.45rem 0.6rem; line-height: 1.4; }
@@ -743,6 +743,7 @@
       <details class="more"><summary>Source details</summary>
         <p>County P-code: ${esc(c.pcode)} · Prices: WFP retail food prices · Food insecurity: IPC analysis.</p>
       </details>`;
+    $('compare-select').value = state.comparisonCounty || '';
     $('back').addEventListener('click', () => select(null));
     $('compare-select').addEventListener('change', (e) => { state.comparisonCounty = e.target.value || null; renderCounty(c); });
     $('compare-clear').addEventListener('click', () => { state.comparisonCounty = null; $('compare-select').value = ''; renderCounty(c); });
