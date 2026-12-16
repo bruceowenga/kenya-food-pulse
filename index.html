@@ -94,6 +94,11 @@
   .back { display: inline-flex; align-items: center; gap: 0.35rem; min-height: 36px; padding: 0 0.7rem 0 0.5rem; margin: -0.2rem 0 0.7rem -0.5rem; background: transparent; border: 0; border-radius: 8px; color: var(--accent); font-weight: 600; font-size: 0.9rem; cursor: pointer; }
   .back:hover { background: var(--accent-soft); }
 
+  .copybtn { display: inline-flex; align-items: center; gap: 0.35rem; min-height: 36px; padding: 0 0.75rem; margin: -0.2rem 0 0.7rem 0.5rem; background: transparent; border: 1px solid var(--line); border-radius: 8px; color: var(--accent); font-weight: 600; font-size: 0.85rem; cursor: pointer; }
+  .copybtn:hover { background: var(--accent-soft); border-color: var(--accent); }
+  .downloadbtn { display: inline-flex; align-items: center; gap: 0.35rem; min-height: 36px; padding: 0 0.75rem; margin: -0.2rem 0 0.7rem 0.5rem; background: #fff; border: 1px solid var(--line-strong); border-radius: 8px; color: var(--ink); font-weight: 600; font-size: 0.85rem; cursor: pointer; }
+  .downloadbtn:hover { background: var(--panel-soft); border-color: var(--accent); color: var(--accent); }
+
   .compare-controls { display: flex; align-items: center; gap: 0.5rem; margin: 0.5rem 0 0.75rem; padding: 0.6rem 0.8rem; background: var(--panel-soft); border-radius: 8px; border: 1px solid var(--line); }
   .compare-controls label { font-size: 0.75rem; font-weight: 700; text-transform: uppercase; color: var(--muted); margin: 0; white-space: nowrap; }
   .compare-controls select { flex: 1 1 auto; min-width: 0; padding: 0.45rem 0.7rem; border: 1px solid var(--line); border-radius: 6px; background: #fff; font-size: 0.9rem; font-family: var(--font); }
@@ -217,6 +222,7 @@
       <label for="search">Find a county</label>
       <input id="search" type="search" placeholder="e.g. Turkana" autocomplete="off">
     </div>
+    <button type="button" id="copy-link" class="copybtn">Copy link</button>
   </section>
 
   <div class="viewswitch">
@@ -738,6 +744,7 @@
 
     $('panel').innerHTML = `
       <button type="button" class="back" id="back">← Back to overview</button>
+      <button type="button" id="download-csv" class="downloadbtn">Download CSV</button>
       <h2>${esc(c.name)}</h2>
       <p class="sub">${last ? 'Latest price report: ' + esc(monthLabel(last)) : 'County profile'}</p>
       ${comparisonControls}
@@ -754,8 +761,9 @@
       </details>`;
     $('compare-select').value = state.comparisonCounty || '';
     $('back').addEventListener('click', () => select(null));
-    $('compare-select').addEventListener('change', (e) => { state.comparisonCounty = e.target.value || null; renderCounty(c); });
-    $('compare-clear').addEventListener('click', () => { state.comparisonCounty = null; $('compare-select').value = ''; renderCounty(c); });
+    $('compare-select').addEventListener('change', (e) => { state.comparisonCounty = e.target.value || null; renderCounty(c); syncURL(); });
+    $('compare-clear').addEventListener('click', () => { state.comparisonCounty = null; $('compare-select').value = ''; renderCounty(c); syncURL(); });
+    $('download-csv').addEventListener('click', exportCSV);
     if (hist.length > 1) drawChart(c, hist, state.comparisonCounty ? data.counties[state.comparisonCounty] : null);
   }
 
@@ -793,6 +801,123 @@
     });
   }
 
+  // ---------- URL state ----------
+  function findCountyByPcodeOrName(query) {
+    const q = String(query).trim().toUpperCase();
+    const byPcode = counties().find(c => c.pcode === q);
+    if (byPcode) return byPcode;
+    return counties().find(c => c.name.toUpperCase() === q);
+  }
+
+  function initFromURL() {
+    const params = new URLSearchParams(location.search);
+
+    const commodity = params.get('commodity');
+    if (commodity && data.metadata.commodities && data.metadata.commodities.includes(commodity)) {
+      state.commodity = commodity;
+      const sel = $('commodity');
+      if (sel) sel.value = commodity;
+    }
+
+    const layer = params.get('layer');
+    if (layer && ['price','change','ipc','compounding','rainfall'].includes(layer)) {
+      state.layer = layer;
+      $('layers').querySelectorAll('button[data-layer]').forEach(b => {
+        b.setAttribute('aria-pressed', String(b.dataset.layer === layer));
+      });
+      const ipcViewEl = $('ipc-view');
+      if (ipcViewEl) ipcViewEl.style.display = state.layer === 'ipc' ? 'inline-flex' : 'none';
+    }
+
+    const ipc = params.get('ipc');
+    if (ipc && ['current','projection'].includes(ipc)) {
+      state.ipcView = ipc;
+      $('ipc-view').querySelectorAll('button[data-ipc-view]').forEach(b => {
+        b.setAttribute('aria-pressed', String(b.dataset.ipcView === ipc));
+      });
+    }
+
+    const county = params.get('county');
+    if (county) {
+      const c = findCountyByPcodeOrName(county);
+      if (c) state.county = c.pcode;
+    }
+
+    const compare = params.get('compare');
+    if (compare) {
+      const c = findCountyByPcodeOrName(compare);
+      if (c && c.pcode !== state.county) state.comparisonCounty = c.pcode;
+    }
+  }
+
+  function syncURL() {
+    const params = new URLSearchParams();
+    if (state.commodity) params.set('commodity', state.commodity);
+    if (state.layer !== 'price') params.set('layer', state.layer);
+    if (state.ipcView !== 'current') params.set('ipc', state.ipcView);
+    if (state.county) params.set('county', state.county);
+    if (state.comparisonCounty) params.set('compare', state.comparisonCounty);
+    const qs = params.toString();
+    history.replaceState(null, '', location.pathname + (qs ? '?' + qs : ''));
+  }
+
+  // ---------- CSV export ----------
+  function csvEscape(field) {
+    let s = String(field == null ? '' : field);
+    if (/^[=+\-@]/.test(s)) s = "'" + s; // formula-injection guard
+    if (/[",\n\r]/.test(s)) s = '"' + s.replace(/"/g, '""') + '"';
+    return s;
+  }
+
+  function buildCSV() {
+    const out = [];
+    const header = ['county','pcode','commodity','unit','date','price_kes','change_3m_pct','change_12m_pct','ipc_phase_3_plus_pct','rainfall_anomaly_3m_pct'];
+    out.push(header.map(csvEscape).join(','));
+
+    const targets = [];
+    const c = state.county && data.counties[state.county];
+    if (c) targets.push(c);
+    const cb = state.comparisonCounty && data.counties[state.comparisonCounty];
+    if (cb && cb.pcode !== state.county) targets.push(cb);
+
+    for (const county of targets) {
+      const x = com(county);
+      const unit = x ? x.unit : '';
+      const ipcBlock = county.ipc && county.ipc[state.ipcView];
+      const rainBlock = county.rainfall;
+      const hist = x && x.history || [];
+      const rows = hist.length ? hist : [{ date: '', price: null }];
+      for (const h of rows) {
+        out.push([
+          csvEscape(county.name), csvEscape(county.pcode),
+          csvEscape(state.commodity), csvEscape(unit),
+          csvEscape(h.date), csvEscape(h.price == null ? '' : h.price),
+          csvEscape(x && x.change_3m_pct != null ? x.change_3m_pct : ''),
+          csvEscape(x && x.change_12m_pct != null ? x.change_12m_pct : ''),
+          csvEscape(ipcBlock ? ipcBlock.phase_3_plus_pct : ''),
+          csvEscape(rainBlock ? rainBlock.anomaly_3m_pct : '')
+        ].join(','));
+      }
+    }
+
+    return out.join('\n');
+  }
+
+  function exportCSV() {
+    const csv = buildCSV();
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    const label = state.county ? data.counties[state.county].name : 'kenya-food-pulse';
+    const cmp = state.comparisonCounty ? '_vs_' + data.counties[state.comparisonCounty].name : '';
+    a.download = `kenya-food-pulse_${label}${cmp}_${state.commodity}.csv`.replace(/\s+/g, '_');
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  }
+
   // ---------- Actions ----------
   function select(pcode, zoom) {
     state.county = pcode || null;
@@ -805,6 +930,7 @@
     if (state.county && window.matchMedia('(max-width: 760px)').matches) {
       document.querySelector('.panel').scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
+    syncURL();
   }
   function setView(v) {
     document.body.dataset.view = v;
@@ -814,7 +940,7 @@
   function renderAll() { renderSummary(); renderMap(); renderPanel(); }
 
   function bind() {
-    $('commodity').addEventListener('change', e => { state.commodity = e.target.value; renderAll(); });
+    $('commodity').addEventListener('change', e => { state.commodity = e.target.value; renderAll(); syncURL(); });
     $('layers').addEventListener('click', e => {
       const b = e.target.closest('button[data-layer]'); if (!b) return;
       state.layer = b.dataset.layer;
@@ -822,13 +948,13 @@
       $('layers').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
       const ipcViewEl = $('ipc-view');
       if (ipcViewEl) ipcViewEl.style.display = state.layer === 'ipc' ? 'inline-flex' : 'none';
-      renderMap(); renderPanel();
+      renderMap(); renderPanel(); syncURL();
     });
     $('ipc-view').addEventListener('click', e => {
       const b = e.target.closest('button[data-ipc-view]'); if (!b) return;
       state.ipcView = b.dataset.ipcView;
       $('ipc-view').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
-      renderMap(); renderPanel();
+      renderMap(); renderPanel(); syncURL();
     });
     $('views').addEventListener('click', e => { const b = e.target.closest('button[data-view]'); if (b) setView(b.dataset.view); });
     $('search').addEventListener('input', e => {
@@ -846,6 +972,13 @@
       const b = e.target.closest('.rows button[data-pcode]');
       if (b) select(b.dataset.pcode, true);
     });
+    $('copy-link').addEventListener('click', async () => {
+      await navigator.clipboard.writeText(location.href);
+      const b = $('copy-link');
+      const old = b.textContent;
+      b.textContent = 'Copied!';
+      setTimeout(() => { b.textContent = old; }, 1200);
+    });
   }
 
   // ---------- Init ----------
@@ -858,10 +991,12 @@
     $('commodity').innerHTML = list.map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join('');
     state.commodity = list[0] || null;
 
+    initFromURL();
     renderDates();
     initMap();
     bind();
     renderAll();
+    syncURL();
   }
   init().catch(err => {
     console.error(err);
