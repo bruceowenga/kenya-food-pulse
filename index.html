@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Kenya Food Pulse — Market Prices &amp; Food Insecurity</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E🌽%3C/text%3E%3C/svg%3E">
 <!-- Leaflet 1.9.4 (pinned + SRI) -->
 <link
   rel="stylesheet"
@@ -39,8 +40,12 @@
   a { color: var(--accent); text-decoration: none; }
   a:hover { text-decoration: underline; }
 
-  /* Layout */
+  /* Layout / app shell */
   .app { display: flex; flex-direction: column; height: 100vh; overflow: hidden; }
+  header.toolbar { flex-shrink: 0; }
+  main.main { flex: 1; display: flex; overflow: hidden; position: relative; min-width: 0; }
+  aside.drawer { flex-shrink: 0; }
+  footer { flex-shrink: 0; }
   .toolbar {
     background: var(--panel);
     border-bottom: 1px solid var(--border);
@@ -67,7 +72,7 @@
 
   /* Map pane */
   .map-wrap { flex: 1; position: relative; min-width: 0; }
-  #map { width: 100%; height: 100%; }
+  #map { width: 100%; height: 100%; min-height: 400px; }
   .map-legend {
     position: absolute;
     top: 1rem;
@@ -155,7 +160,7 @@
 </head>
 <body>
 <div class="app">
-  <div class="toolbar">
+  <header class="toolbar">
     <h1>Kenya Food Pulse</h1>
     <span class="divider"></span>
     <div class="control-group">
@@ -171,13 +176,13 @@
         <button type="button" data-layer="ipc_3plus">IPC Phase 3+ (%)</button>
       </div>
     </div>
-  </div>
-  <div class="main">
+  </header>
+  <main class="main">
     <div class="map-wrap">
       <div id="map"></div>
       <div id="map-legend" class="map-legend"></div>
     </div>
-    <div class="drawer">
+    <aside class="drawer">
       <div class="drawer-header">
         <h2 id="drawer-title">Select a county</h2>
         <div class="subtitle" id="drawer-subtitle">Tap a county on the map to view details</div>
@@ -211,8 +216,8 @@
           </table>
         </div>
       </div>
-    </div>
-  </div>
+    </aside>
+  </main>
 
   <footer style="background:var(--panel);border-top:1px solid var(--border);padding:0.75rem 1rem;font-size:0.7rem;color:var(--muted);flex-shrink:0;">
     Data: <a href="https://data.humdata.org/dataset/3ba4208a-4e5e-4bdd-926c-665e5ab9b7a9" target="_blank" rel="noopener">HDX HAPI — WFP Retail Food Prices</a> &middot;
@@ -224,8 +229,8 @@
 </div>
 
 <script>
-  const { Chart, registerables } = Chart;
-  Chart.register(...registerables);
+  const { Chart, registerables } = window.Chart;
+  window.Chart.register(...registerables);
 
   // ---------------- State ----------------
   let pulseData = null;
