@@ -159,11 +159,11 @@ class TestAggregateRainfall(unittest.TestCase):
             {"adm_level": "0", "PCODE": "KEN.001", "date": "2026-01-10",
              "version": "final", "r1q": 95.0, "r3q": 90.0},
         ])
-        self.assertEqual(_aggregate_rainfall(df), {})
+        self.assertEqual(_aggregate_rainfall(df, min_counties=1), {})
 
     def test_returns_empty_for_empty_dataframe(self):
         df = pd.DataFrame(columns=["adm_level", "PCODE", "date", "version", "r1q", "r3q"])
-        self.assertEqual(_aggregate_rainfall(df), {})
+        self.assertEqual(_aggregate_rainfall(df, min_counties=1), {})
 
     def test_extracts_anomaly_values(self):
         df = pd.DataFrame([
@@ -172,7 +172,7 @@ class TestAggregateRainfall(unittest.TestCase):
             {"adm_level": "1", "PCODE": "KEN.002", "date": "2026-01-10",
              "version": "final", "r1q": 110.0, "r3q": 125.0},
         ])
-        result = _aggregate_rainfall(df)
+        result = _aggregate_rainfall(df, min_counties=1)
         self.assertEqual(result["KEN.001"]["dekad"], "2026-01-10")
         self.assertEqual(result["KEN.001"]["anomaly_1m_pct"], 95.5)
         self.assertEqual(result["KEN.001"]["anomaly_3m_pct"], 80.0)
@@ -186,7 +186,7 @@ class TestAggregateRainfall(unittest.TestCase):
             {"adm_level": "1", "PCODE": "KEN.001", "date": "2026-01-10",
              "version": "final", "r1q": 85.0, "r3q": 75.0},
         ])
-        result = _aggregate_rainfall(df)
+        result = _aggregate_rainfall(df, min_counties=1)
         self.assertEqual(result["KEN.001"]["anomaly_1m_pct"], 85.0)
         self.assertEqual(result["KEN.001"]["anomaly_3m_pct"], 75.0)
 
@@ -199,7 +199,7 @@ class TestAggregateRainfall(unittest.TestCase):
             {"adm_level": "1", "PCODE": "KEN.002", "date": "2026-01-10",
              "version": "final", "r1q": 100.0, "r3q": 105.0},
         ])
-        result = _aggregate_rainfall(df)
+        result = _aggregate_rainfall(df, min_counties=1)
         self.assertEqual(result["KEN.001"]["dekad"], "2026-01-10")
         self.assertEqual(result["KEN.001"]["anomaly_1m_pct"], 95.0)
         self.assertEqual(result["KEN.002"]["anomaly_1m_pct"], 100.0)
@@ -209,7 +209,7 @@ class TestAggregateRainfall(unittest.TestCase):
             {"adm_level": "1", "PCODE": "KE1", "date": "2026-01-10",
              "version": "final", "r1q": 90.0, "r3q": 85.0},
         ])
-        result = _aggregate_rainfall(df)
+        result = _aggregate_rainfall(df, min_counties=1)
         self.assertIn("KEN.001", result)
         self.assertEqual(result["KEN.001"]["anomaly_1m_pct"], 90.0)
 

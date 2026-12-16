@@ -1,6 +1,6 @@
 {
   "metadata": {
-    "generated_at_utc": "2026-12-16T21:39:55Z",
+    "generated_at_utc": "2026-12-16T22:48:59Z",
     "commodities": [
       "Sugar",
       "Wheat flour",
@@ -12,13 +12,15 @@
     ],
     "latest_price_month": "2026-06",
     "latest_ipc_period": "2026-07-01 to 2026-10-31",
-    "latest_ipc_projection_period": "2026-11-01 to 2027-01-31"
+    "latest_ipc_projection_period": "2026-11-01 to 2027-01-31",
+    "latest_rainfall_dekad": "2026-12-01"
   },
   "counties": {
     "KEN.001": {
       "pcode": "KEN.001",
       "name": "Mombasa",
       "ipc": null,
+      "rainfall": null,
       "markets": [
         "Shauri Yako"
       ],
@@ -39,6 +41,7 @@
           "phase_3_plus_pct": 5.0
         }
       },
+      "rainfall": null,
       "markets": null,
       "commodities": null
     },
@@ -57,6 +60,7 @@
           "phase_3_plus_pct": 10.0
         }
       },
+      "rainfall": null,
       "markets": [
         "Dzikunze",
         "Kachororoni",
@@ -189,6 +193,11 @@
           "phase_3_plus_pop": 166500,
           "phase_3_plus_pct": 45.0
         }
+      },
+      "rainfall": {
+        "dekad": "2026-12-01",
+        "anomaly_1m_pct": 108.6,
+        "anomaly_3m_pct": 112.2
       },
       "markets": [
         "Adele Center",
@@ -414,6 +423,7 @@
           "phase_3_plus_pct": 20.0
         }
       },
+      "rainfall": null,
       "markets": null,
       "commodities": null
     },
@@ -432,6 +442,7 @@
           "phase_3_plus_pct": 0.0
         }
       },
+      "rainfall": null,
       "markets": [
         "Mtito Andei"
       ],
@@ -452,6 +463,7 @@
           "phase_3_plus_pct": 20.0
         }
       },
+      "rainfall": null,
       "markets": [
         "Alango Arba",
         "Alinjugur",
@@ -699,6 +711,11 @@
           "phase_3_plus_pct": 20.0
         }
       },
+      "rainfall": {
+        "dekad": "2026-12-01",
+        "anomaly_1m_pct": 89.6,
+        "anomaly_3m_pct": 106.1
+      },
       "markets": [
         "Buna",
         "Bute",
@@ -919,6 +936,7 @@
           "phase_3_plus_pct": 35.0
         }
       },
+      "rainfall": null,
       "markets": [
         "Alungu",
         "Ashabito",
@@ -1167,6 +1185,11 @@
           "phase_3_plus_pct": 15.0
         }
       },
+      "rainfall": {
+        "dekad": "2026-12-01",
+        "anomaly_1m_pct": 102.1,
+        "anomaly_3m_pct": 88.0
+      },
       "markets": [
         "Dirib",
         "Dub Goba",
@@ -1341,6 +1364,7 @@
           "phase_3_plus_pct": 10.0
         }
       },
+      "rainfall": null,
       "markets": [
         "Benane",
         "Biliqo",
@@ -1545,6 +1569,7 @@
           "phase_3_plus_pct": 10.0
         }
       },
+      "rainfall": null,
       "markets": [
         "Kiwanja",
         "Ngaremara"
@@ -1651,6 +1676,7 @@
           "phase_3_plus_pct": 0.0
         }
       },
+      "rainfall": null,
       "markets": null,
       "commodities": null
     },
@@ -1669,6 +1695,7 @@
           "phase_3_plus_pct": 5.0
         }
       },
+      "rainfall": null,
       "markets": null,
       "commodities": null
     },
@@ -1687,6 +1714,7 @@
           "phase_3_plus_pct": 5.0
         }
       },
+      "rainfall": null,
       "markets": [
         "Kitui"
       ],
@@ -1696,6 +1724,7 @@
       "pcode": "KEN.016",
       "name": "Machakos",
       "ipc": null,
+      "rainfall": null,
       "markets": null,
       "commodities": null
     },
@@ -1714,6 +1743,7 @@
           "phase_3_plus_pct": 5.0
         }
       },
+      "rainfall": null,
       "markets": [
         "Emali",
         "Kibwezi"
@@ -1724,6 +1754,7 @@
       "pcode": "KEN.018",
       "name": "Nyandarua",
       "ipc": null,
+      "rainfall": null,
       "markets": null,
       "commodities": null
     },
@@ -1742,6 +1773,11 @@
           "phase_3_plus_pct": 5.0
         }
       },
+      "rainfall": {
+        "dekad": "2026-12-01",
+        "anomaly_1m_pct": 90.0,
+        "anomaly_3m_pct": 78.2
+      },
       "markets": null,
       "commodities": null
     },
@@ -1749,6 +1785,7 @@
       "pcode": "KEN.020",
       "name": "Kirinyaga",
       "ipc": null,
+      "rainfall": null,
       "markets": null,
       "commodities": null
     },
@@ -1756,6 +1793,7 @@
       "pcode": "KEN.021",
       "name": "Murang'a",
       "ipc": null,
+      "rainfall": null,
       "markets": null,
       "commodities": null
     },
@@ -1763,6 +1801,7 @@
       "pcode": "KEN.022",
       "name": "Kiambu",
       "ipc": null,
+      "rainfall": null,
       "markets": null,
       "commodities": null
     },
@@ -1780,6 +1819,11 @@
           "phase_3_plus_pop": 268500,
           "phase_3_plus_pct": 25.0
         }
+      },
+      "rainfall": {
+        "dekad": "2026-12-01",
+        "anomaly_1m_pct": 95.1,
+        "anomaly_3m_pct": 88.8
       },
       "markets": [
         "Alemsekon",
@@ -2082,6 +2126,7 @@
           "phase_3_plus_pct": 5.0
         }
       },
+      "rainfall": null,
       "markets": null,
       "commodities": null
     },
@@ -2100,6 +2145,7 @@
           "phase_3_plus_pct": 10.0
         }
       },
+      "rainfall": null,
       "markets": [
         "Archers Post",
         "Baragoi",
@@ -2265,6 +2311,7 @@
       "pcode": "KEN.026",
       "name": "Trans Nzoia",
       "ipc": null,
+      "rainfall": null,
       "markets": null,
       "commodities": null
     },
@@ -2272,6 +2319,7 @@
       "pcode": "KEN.027",
       "name": "Uasin Gishu",
       "ipc": null,
+      "rainfall": null,
       "markets": null,
       "commodities": null
     },
@@ -2279,6 +2327,7 @@
       "pcode": "KEN.028",
       "name": "Elgeyo-Marakwet",
       "ipc": null,
+      "rainfall": null,
       "markets": null,
       "commodities": null
     },
@@ -2286,6 +2335,7 @@
       "pcode": "KEN.029",
       "name": "Nandi",
       "ipc": null,
+      "rainfall": null,
       "markets": null,
       "commodities": null
     },
@@ -2304,6 +2354,7 @@
           "phase_3_plus_pct": 15.0
         }
       },
+      "rainfall": null,
       "markets": [
         "Amaya",
         "Chemolingot",
@@ -2444,6 +2495,7 @@
           "phase_3_plus_pct": 5.0
         }
       },
+      "rainfall": null,
       "markets": null,
       "commodities": null
     },
@@ -2451,6 +2503,7 @@
       "pcode": "KEN.032",
       "name": "Nakuru",
       "ipc": null,
+      "rainfall": null,
       "markets": null,
       "commodities": null
     },
@@ -2469,6 +2522,7 @@
           "phase_3_plus_pct": 5.0
         }
       },
+      "rainfall": null,
       "markets": null,
       "commodities": null
     },
@@ -2487,6 +2541,7 @@
           "phase_3_plus_pct": 5.0
         }
       },
+      "rainfall": null,
       "markets": [
         "Kajiado"
       ],
@@ -2496,6 +2551,7 @@
       "pcode": "KEN.035",
       "name": "Kericho",
       "ipc": null,
+      "rainfall": null,
       "markets": null,
       "commodities": null
     },
@@ -2503,6 +2559,7 @@
       "pcode": "KEN.036",
       "name": "Bomet",
       "ipc": null,
+      "rainfall": null,
       "markets": null,
       "commodities": null
     },
@@ -2521,6 +2578,11 @@
           "phase_3_plus_pct": 55.0
         }
       },
+      "rainfall": {
+        "dekad": "2026-12-01",
+        "anomaly_1m_pct": 74.7,
+        "anomaly_3m_pct": 82.7
+      },
       "markets": null,
       "commodities": null
     },
@@ -2528,6 +2590,7 @@
       "pcode": "KEN.038",
       "name": "Vihiga",
       "ipc": null,
+      "rainfall": null,
       "markets": null,
       "commodities": null
     },
@@ -2535,6 +2598,7 @@
       "pcode": "KEN.039",
       "name": "Bungoma",
       "ipc": null,
+      "rainfall": null,
       "markets": null,
       "commodities": null
     },
@@ -2542,6 +2606,7 @@
       "pcode": "KEN.040",
       "name": "Busia",
       "ipc": null,
+      "rainfall": null,
       "markets": null,
       "commodities": null
     },
@@ -2549,6 +2614,7 @@
       "pcode": "KEN.041",
       "name": "Siaya",
       "ipc": null,
+      "rainfall": null,
       "markets": null,
       "commodities": null
     },
@@ -2556,6 +2622,7 @@
       "pcode": "KEN.042",
       "name": "Kisumu",
       "ipc": null,
+      "rainfall": null,
       "markets": null,
       "commodities": null
     },
@@ -2563,6 +2630,11 @@
       "pcode": "KEN.043",
       "name": "Homa Bay",
       "ipc": null,
+      "rainfall": {
+        "dekad": "2026-12-01",
+        "anomaly_1m_pct": 95.9,
+        "anomaly_3m_pct": 96.5
+      },
       "markets": null,
       "commodities": null
     },
@@ -2570,6 +2642,7 @@
       "pcode": "KEN.044",
       "name": "Migori",
       "ipc": null,
+      "rainfall": null,
       "markets": null,
       "commodities": null
     },
@@ -2577,6 +2650,7 @@
       "pcode": "KEN.045",
       "name": "Kisii",
       "ipc": null,
+      "rainfall": null,
       "markets": null,
       "commodities": null
     },
@@ -2584,6 +2658,7 @@
       "pcode": "KEN.046",
       "name": "Nyamira",
       "ipc": null,
+      "rainfall": null,
       "markets": null,
       "commodities": null
     },
@@ -2591,6 +2666,11 @@
       "pcode": "KEN.047",
       "name": "Nairobi",
       "ipc": null,
+      "rainfall": {
+        "dekad": "2026-12-01",
+        "anomaly_1m_pct": 86.1,
+        "anomaly_3m_pct": 70.4
+      },
       "markets": [
         "Nairobi"
       ],

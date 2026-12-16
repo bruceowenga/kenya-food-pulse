@@ -69,7 +69,7 @@ If data changed, the workflow commits and pushes to `main`, which triggers a Git
 - **Current vs. projected IPC phases:** Both `ipc_type == "current"` and `ipc_type == "first projection"` (`admin_level == 1`) are aggregated per county, each validated to its latest shared reference period. The dashboard defaults to displaying current assessments; projected figures are badged "(Projected)" so they're never confused with observed data.
 - **Reporting lag:** WFP retail prices and IPC assessments reflect the latest published HDX HAPI release rather than real-time daily prices, so the active reporting month/period is displayed alongside the metrics.
 - **Static P-code join:** All joins rely on OCHA COD-AB Admin 1 P-codes (`KEN.001`–`KEN.047`); upstream schema or P-code changes will fail ETL validation loudly rather than silently misaligning counties.
-- **Rainfall coverage:** CHIRPS subnational rainfall indicators cover nearly all 47 counties at dekadal resolution; the ETL requires at least 40 counties with rainfall data and fails loudly if that threshold is not met.
+- **Rainfall coverage:** CHIRPS subnational rainfall indicators cover Kenya's ASAL (arid and semi-arid lands) counties at dekadal resolution (~8 counties per dekad); the ETL requires at least 8 counties with rainfall data and fails loudly if that threshold is not met.
 
 ## Development
 
