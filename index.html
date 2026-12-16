@@ -363,7 +363,7 @@
     geoLayer = L.geoJSON(null, {
       style: feature => getStyle(feature, activeLayer, selectedCommodity, pulseData),
       onEachFeature: (feature, layer) => {
-        const pcode = feature.properties.ADM1_PCODE;
+        const pcode = String(feature.properties.ADM1_PCODE || '').trim().toUpperCase();
         const c = pulseData.counties[pcode];
         let name = c ? c.name : feature.properties.ADM1_EN;
         let html = `<strong>${name}</strong><br>`;
@@ -406,7 +406,10 @@
           }
         }
         layer.bindTooltip(html, { sticky: true, opacity: 0.95 });
-        layer.on('click', () => selectCounty(pcode));
+        layer.on('click', (e) => {
+          L.DomEvent.stopPropagation(e);
+          selectCounty(pcode);
+        });
       },
     }).addTo(map);
 
@@ -477,18 +480,16 @@
     try {
       console.debug('[selectCounty] pcode=', pcode, 'selectedCommodity=', selectedCommodity, 'activeLayer=', activeLayer);
       selectedCountyPcode = pcode;
+      render();
+      // Re-apply highlight to the selected county layer (render() clears all styles via updateMapStyles)
       if (geoLayer) {
         geoLayer.eachLayer(layer => {
           if (layer.feature.properties.ADM1_PCODE === pcode) {
             layer.setStyle({ weight: 3, color: '#0ea5e9', fillOpacity: 0.85 });
             layer.bringToFront();
-          } else {
-            const style = getStyle(layer.feature, activeLayer, selectedCommodity, pulseData);
-            layer.setStyle(style);
           }
         });
       }
-      updateDrawer(pcode);
     } catch (err) {
       console.error('[selectCounty] failed for pcode=', pcode, err);
     }
@@ -573,7 +574,7 @@
       return;
     }
 
-    const c = pulseData.counties[pcode];
+    const c = pulseData.counties[String(pcode || '').trim().toUpperCase()];
     if (!c) {
       console.warn('[updateDrawer] county not found for pcode=', pcode, 'available keys=', Object.keys(pulseData.counties || {}).slice(0, 5));
       return;
