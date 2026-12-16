@@ -171,6 +171,27 @@ def select_top_commodities(df: pd.DataFrame, top_n: int = 4) -> list[str]:
     return coverage.head(top_n).index.tolist()
 
 
+def compute_change_pct(history: list[dict], months_back: int) -> float | None:
+    """Compute % change between latest price and the price N calendar months earlier.
+
+    Looks up the baseline by calendar month (not observation count), so quarterly
+    or gappy series don't produce bogus deltas. Returns None when no baseline
+    exists exactly N months before the latest observation, or when baseline <= 0.
+    """
+    if not history:
+        return None
+    latest_period = pd.Period(history[-1]["date"], "M")
+    target_period = str(latest_period - months_back)
+    baseline = None
+    for h in history:
+        if h["date"] == target_period:
+            baseline = h["price"]
+            break
+    if baseline is None or baseline <= 0:
+        return None
+    return round((history[-1]["price"] - baseline) / baseline * 100, 1)
+
+
 def aggregate_prices(df: pd.DataFrame, commodities: list[str]) -> dict:
     """Aggregate monthly mean price per county+commodity; compute change metrics."""
     df = df[df["commodity_name"].isin(commodities)].copy()
@@ -215,21 +236,12 @@ def aggregate_prices(df: pd.DataFrame, commodities: list[str]) -> dict:
 
         latest_price = history[-1]["price"]
 
-        # Change metrics: latest vs N months prior
-        def change_pct(months_back: int) -> float | None:
-            target_index = len(history) - 1 - months_back
-            if target_index < 0:
-                return None
-            baseline = history[target_index]["price"]
-            if baseline <= 0:
-                return None
-            return round((latest_price - baseline) / baseline * 100, 1)
-
+        # Change metrics: latest vs N months prior (by calendar month, not by observation count)
         result.setdefault(pcode, {})[commodity] = {
             "unit": unit_str,
             "latest_kes": round(latest_price, 2),
-            "change_3m_pct": change_pct(3),
-            "change_12m_pct": change_pct(12),
+            "change_3m_pct": compute_change_pct(history, 3),
+            "change_12m_pct": compute_change_pct(history, 12),
             "history": history,
         }
 
@@ -260,11 +272,17 @@ def load_and_aggregate_ipc(path: Path) -> dict[str, dict]:
     df = df[df["reference_period_start"].notna()]
 
     result: dict[str, dict] = {}
+
+    # Keep only the latest period (common across all counties) so every county
+    # is assessed against the same reference period. Counties without an
+    # assessment in the latest period are excluded rather than shown with
+    # stale data from an older period.
+    latest_period = df["reference_period_start"].max()
+    df = df[df["reference_period_start"] == latest_period].copy()
+
     for pcode, group in df.groupby("admin1_code"):
-        # Latest period for this county
-        latest_row = group.loc[group["reference_period_start"].idxmax()]
-        period_start = latest_row["reference_period_start"]
-        period_end = pd.to_datetime(latest_row.get("reference_period_end"), errors="coerce")
+        period_start = latest_period
+        period_end = pd.to_datetime(group["reference_period_end"].max(), errors="coerce")
         period_str = (
             f"{period_start.strftime('%Y-%m-%d')} to {period_end.strftime('%Y-%m-%d')}"
             if pd.notna(period_end)
@@ -392,6 +410,35 @@ def validate_output(counties: dict, geojson_path: Path, json_path: Path) -> None
         raise ETLError(
             f"Only {counties_with_ipc} counties have IPC data; need >= {MIN_COUNTIES_WITH_IPC}"
         )
+
+    # IPC period consistency: every IPC entry must reference the same period
+    ipc_periods = {c["ipc"]["period"] for c in counties.values() if c.get("ipc")}
+    if len(ipc_periods) > 1:
+        raise ETLError(
+            f"IPC entries span multiple reference periods: {sorted(ipc_periods)}"
+        )
+
+    # Change-metric baseline validation: every non-None change value must have
+    # a history entry exactly N months before the latest observation
+    for pcode, c in counties.items():
+        coms = c.get("commodities") or {}
+        for commodity, com in coms.items():
+            hist = com.get("history", [])
+            if not hist:
+                continue
+            latest_date = hist[-1]["date"]
+            latest_period = pd.Period(latest_date, "M")
+            for months_back, key in ((3, "change_3m_pct"), (12, "change_12m_pct")):
+                change_val = com.get(key)
+                if change_val is None:
+                    continue
+                target_period = str(latest_period - months_back)
+                if not any(h["date"] == target_period for h in hist):
+                    raise ETLError(
+                        f"{pcode}/{commodity}: {key}={change_val}% has no baseline "
+                        f"exactly {months_back} months before {latest_date} "
+                        f"(expected {target_period} in history)"
+                    )
 
     # Combined size check
     json_size = json_path.stat().st_size if json_path.exists() else 0
