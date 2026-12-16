@@ -63,8 +63,8 @@
   .control-group label { font-weight: 600; color: var(--text); margin-right: 0.25rem; white-space: nowrap; }
   select { padding: 0.4rem 0.6rem; font-size: 0.85rem; border: 1px solid var(--border); border-radius: 6px; background: #fff; cursor: pointer; min-width: 0; }
   select:focus { outline: 2px solid var(--accent); border-color: transparent; }
-  .layer-toggle { display: flex; gap: 0.25rem; border: 1px solid var(--border); border-radius: 6px; background: #fff; padding: 0.2rem; min-width: 0; }
-  .layer-toggle button { padding: 0.3rem 0.55rem; font-size: 0.78rem; border: none; background: transparent; cursor: pointer; border-radius: 4px; color: var(--muted); white-space: nowrap; min-width: 0; flex-shrink: 1; }
+  .layer-toggle { display: inline-flex; flex-wrap: wrap; gap: 0.35rem; border: 1px solid var(--border); border-radius: 6px; background: #fff; padding: 0.2rem; min-width: 0; }
+  .layer-toggle button { padding: 0.3rem 0.55rem; font-size: 0.78rem; border: none; background: transparent; cursor: pointer; border-radius: 4px; color: var(--muted); white-space: nowrap; min-width: 0; flex: 0 0 auto; }
   .layer-toggle button.active { background: var(--accent); color: #fff; font-weight: 600; }
   .layer-toggle button.active:hover { background: var(--accent-hover); }
 
@@ -223,7 +223,7 @@
     Data: <a href="https://data.humdata.org/dataset/3ba4208a-4e5e-4bdd-926c-665e5ab9b7a9" target="_blank" rel="noopener">HDX HAPI — WFP Retail Food Prices</a> &middot;
     <a href="https://data.humdata.org/dataset/3ba4208a-4e5e-4bdd-926c-665e5ab9b7a9" target="_blank" rel="noopener">HDX HAPI — IPC Food Security</a> &middot;
     Boundaries: <a href="https://data.humdata.org/dataset/2c0b7571-4bef-4347-9b81-b2174c13f9ef" target="_blank" rel="noopener">OCHA COD-AB Kenya</a> &middot;
-    Basemap: &copy; <a href="https://carto.com/attributions" target="_blank" rel="noopener">CARTO</a> / &copy; OpenStreetMap contributors.
+    Basemap: &copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors.
     <br>WFP/IPC data under <a href="https://data.humdata.org/terms" target="_blank" rel="noopener">CC BY-IGO</a>; boundaries under <a href="https://data.humdata.org/terms" target="_blank" rel="noopener">CC0</a>.
   </footer>
 </div>
@@ -355,8 +355,8 @@
   // ---------------- Map setup ----------------
   function initMap() {
     map = L.map('map', { zoomControl: true }).setView([0.5, 37.9], 6);
-    L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', {
-      attribution: '&copy; <a href="https://carto.com/attributions">CARTO</a>, &copy; OpenStreetMap contributors',
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
       maxZoom: 18,
     }).addTo(map);
 
@@ -474,19 +474,24 @@
   }
 
   function selectCounty(pcode) {
-    selectedCountyPcode = pcode;
-    if (geoLayer) {
-      geoLayer.eachLayer(layer => {
-        if (layer.feature.properties.ADM1_PCODE === pcode) {
-          layer.setStyle({ weight: 3, color: '#0ea5e9', fillOpacity: 0.85 });
-          layer.bringToFront();
-        } else {
-          const style = getStyle(layer.feature, activeLayer, selectedCommodity, pulseData);
-          layer.setStyle(style);
-        }
-      });
+    try {
+      console.debug('[selectCounty] pcode=', pcode, 'selectedCommodity=', selectedCommodity, 'activeLayer=', activeLayer);
+      selectedCountyPcode = pcode;
+      if (geoLayer) {
+        geoLayer.eachLayer(layer => {
+          if (layer.feature.properties.ADM1_PCODE === pcode) {
+            layer.setStyle({ weight: 3, color: '#0ea5e9', fillOpacity: 0.85 });
+            layer.bringToFront();
+          } else {
+            const style = getStyle(layer.feature, activeLayer, selectedCommodity, pulseData);
+            layer.setStyle(style);
+          }
+        });
+      }
+      updateDrawer(pcode);
+    } catch (err) {
+      console.error('[selectCounty] failed for pcode=', pcode, err);
     }
-    updateDrawer(pcode);
   }
 
   function updateLegend() {
@@ -569,7 +574,10 @@
     }
 
     const c = pulseData.counties[pcode];
-    if (!c) return;
+    if (!c) {
+      console.warn('[updateDrawer] county not found for pcode=', pcode, 'available keys=', Object.keys(pulseData.counties || {}).slice(0, 5));
+      return;
+    }
 
     document.getElementById('drawer-title').textContent = c.name;
     document.getElementById('drawer-subtitle').textContent = `P-code ${c.pcode}`;
@@ -709,7 +717,8 @@
 
   // ---------------- Trend chart ----------------
   function renderTrendChart(history, countyName, commodity) {
-    const ctx = document.getElementById('trend-chart').getContext('2d');
+    try {
+      const ctx = document.getElementById('trend-chart').getContext('2d');
     if (trendChart) trendChart.destroy();
 
     // National median series per month (for dashed reference)
@@ -765,6 +774,9 @@
         },
       },
     });
+    } catch (err) {
+      console.error('[renderTrendChart] failed for county=', countyName, 'commodity=', commodity, err);
+    }
   }
 
   // ---------------- Render loop ----------------
