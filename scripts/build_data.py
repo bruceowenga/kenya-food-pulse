@@ -1,0 +1,501 @@
+"""Weekly ETL: fetch HDX HAPI CSVs, normalize, aggregate, join IPC, write pulse_data.json.
+
+Produces data/pulse_data.json (< 150 KB) adhering to the data contract, with all
+47 Kenyan counties seeded. Runs validation before any atomic write so a failed
+run never overwrites the last good data on main.
+"""
+
+from __future__ import annotations
+
+import fcntl
+import json
+import os
+import sys
+import tempfile
+from datetime import datetime, timezone
+from pathlib import Path
+
+import pandas as pd
+import requests
+
+REPO_ROOT = Path(__file__).resolve().parent.parent
+DATA_DIR = REPO_ROOT / "data"
+BOUNDARIES_PATH = DATA_DIR / "kenya_counties.geojson"
+OUTPUT_PATH = DATA_DIR / "pulse_data.json"
+LOCK_PATH = DATA_DIR / ".etl.lock"
+
+FOOD_PRICE_URL = (
+    "https://data.humdata.org/dataset/3ba4208a-4e5e-4bdd-926c-665e5ab9b7a9/"
+    "resource/ed87b64b-bd36-4f80-b7bc-1e4a3c018ef1/"
+    "download/hdx_hapi_food_price_ken.csv"
+)
+
+FOOD_SECURITY_URL = (
+    "https://data.humdata.org/dataset/3ba4208a-4e5e-4bdd-926c-665e5ab9b7a9/"
+    "resource/b6dcf880-7939-49a5-bcb7-e51ae8dc8b0e/"
+    "download/hdx_hapi_food_security_ken.csv"
+)
+
+USER_AGENT = "kenya-food-pulse-etl/1.0 (https://github.com/bruceowenga/kenya-food-pulse)"
+
+# Canonical unit map: lowercase stripped unit -> (divisor, canonical_unit_string)
+UNIT_MAP: dict[str, tuple[float, str]] = {
+    "kg": (1.0, "1 KG"),
+    "1 kg": (1.0, "1 KG"),
+    "50 kg": (50.0, "1 KG"),
+    "90 kg": (90.0, "1 KG"),
+    "200 g": (0.2, "1 KG"),
+    "400 g": (0.4, "1 KG"),
+    "100 g": (0.1, "1 KG"),
+    "g": (0.001, "1 KG"),
+    "l": (1.0, "1 L"),
+    "1 l": (1.0, "1 L"),
+    "500 ml": (0.5, "1 L"),
+    "ml": (0.001, "1 L"),
+    "1 ml": (0.001, "1 L"),
+}
+
+
+def normalize_pcode(pcode: str | float | None) -> str | None:
+    """Convert HDX 'KE###' format to canonical 'KEN.###'."""
+    if pcode is None or (isinstance(pcode, float) and pd.isna(pcode)):
+        return None
+    p = str(pcode).strip()
+    if p.startswith("KEN."):
+        return p
+    if p.startswith("KE") and p[2:].isdigit():
+        return f"KEN.{int(p[2:]):03d}"
+    return p
+
+MAX_HISTORY_MONTHS = 18
+MIN_COUNTIES_WITH_PRICE = 10
+MIN_COUNTIES_WITH_IPC = 15
+MAX_COMBINED_SIZE_KB = 400
+LOCK_TTL_SECONDS = 30 * 60  # 30 minutes
+
+
+class ETLError(Exception):
+    """Fatal ETL error; causes non-zero exit without writing data."""
+
+
+def download_csv(url: str, dest_dir: Path) -> Path:
+    """Download a CSV to dest_dir and return the local path."""
+    dest_dir.mkdir(parents=True, exist_ok=True)
+    filename = url.rsplit("/", 1)[-1]
+    local_path = dest_dir / filename
+    headers = {"User-Agent": USER_AGENT}
+    response = requests.get(url, headers=headers, timeout=300)
+    response.raise_for_status()
+    if len(response.content) == 0:
+        raise ETLError(f"Downloaded CSV is empty: {url}")
+    local_path.write_bytes(response.content)
+    print(f"Downloaded {filename}: {len(response.content):,} bytes")
+    return local_path
+
+
+def resolve_pcode_column(df: pd.DataFrame, source_name: str) -> str:
+    """Return the canonical P-code column name, normalizing admin1_pcode -> admin1_code."""
+    if "admin1_code" in df.columns:
+        return "admin1_code"
+    if "admin1_pcode" in df.columns:
+        print(f"  {source_name}: using legacy 'admin1_pcode' column")
+        return "admin1_pcode"
+    raise ETLError(f"{source_name}: neither 'admin1_code' nor 'admin1_pcode' column found")
+
+
+def normalize_unit(unit_raw: str | float | None) -> tuple[float, str] | None:
+    """Normalize a raw unit string to (divisor, canonical_unit). Returns None if unmapped."""
+    if unit_raw is None or (isinstance(unit_raw, float) and pd.isna(unit_raw)):
+        return None
+    key = str(unit_raw).strip().lower()
+    return UNIT_MAP.get(key)
+
+
+def load_and_normalize_prices(path: Path) -> pd.DataFrame:
+    """Load food-price CSV, filter retail+actual, normalize units to 1 KG / 1 L."""
+    df = pd.read_csv(path, dtype=str, low_memory=False)
+    print(f"  Food price raw rows: {len(df):,}")
+
+    pcode_col = resolve_pcode_column(df, "food prices")
+
+    # Filter: retail + actual + non-null admin1
+    df = df[(df.get("price_type") == "Retail") & (df.get("price_flag") == "actual")]
+    df = df[df[pcode_col].notna() & df[pcode_col].astype(str).str.strip().ne("")]
+    print(f"  After retail+actual+admin1 filter: {len(df):,} rows")
+
+    # Normalize units
+    unit_info = df.get("unit").map(normalize_unit) if "unit" in df.columns else pd.Series([None] * len(df))
+    df = df.assign(
+        _divisor=unit_info.map(lambda x: x[0] if x else None),
+        _canonical_unit=unit_info.map(lambda x: x[1] if x else None),
+    )
+    before_drop = len(df)
+    df = df[df["_divisor"].notna() & (df["_divisor"] > 0)]
+    dropped = before_drop - len(df)
+    if dropped:
+        print(f"  Dropped {dropped} rows with unmappable units")
+
+    # Convert price to float and divide by divisor
+    df["price"] = pd.to_numeric(df.get("price"), errors="coerce")
+    df = df[df["price"].notna() & (df["price"] > 0)]
+    df["price_kes"] = df["price"] / df["_divisor"]
+
+    # Keep needed columns
+    df = df[
+        [
+            pcode_col,
+            "commodity_name",
+            "reference_period_start",
+            "market_name",
+            "price_kes",
+            "_canonical_unit",
+        ]
+    ].copy()
+    df = df.rename(columns={pcode_col: "admin1_code"})
+    df["admin1_code"] = df["admin1_code"].map(normalize_pcode)
+    return df
+
+
+def select_top_commodities(df: pd.DataFrame, top_n: int = 4) -> list[str]:
+    """Select top N commodities by distinct county coverage."""
+    coverage = (
+        df.dropna(subset=["admin1_code", "commodity_name"])
+        .groupby("commodity_name")["admin1_code"]
+        .nunique()
+        .sort_values(ascending=False)
+    )
+    print("  Commodity county coverage:")
+    for name, count in coverage.items():
+        print(f"    {name}: {count} counties")
+    return coverage.head(top_n).index.tolist()
+
+
+def aggregate_prices(df: pd.DataFrame, commodities: list[str]) -> dict:
+    """Aggregate monthly mean price per county+commodity; compute change metrics."""
+    df = df[df["commodity_name"].isin(commodities)].copy()
+    if df.empty:
+        return {}
+
+    # Month bucket from reference_period_start (YYYY-MM)
+    df["month"] = pd.to_datetime(df["reference_period_start"], errors="coerce").dt.to_period("M")
+    df = df[df["month"].notna()]
+
+    # Monthly mean price per county+commodity+month
+    monthly = (
+        df.groupby(["admin1_code", "commodity_name", "month"], as_index=False)["price_kes"]
+        .mean()
+        .round(2)
+    )
+
+    # Determine trailing window: latest month present, go back MAX_HISTORY_MONTHS
+    latest_month = monthly["month"].max()
+    min_month = latest_month - (MAX_HISTORY_MONTHS - 1)
+    monthly = monthly[(monthly["month"] >= min_month) & (monthly["month"] <= latest_month)]
+
+    result: dict[str, dict] = {}
+    for (pcode, commodity), group in monthly.groupby(["admin1_code", "commodity_name"]):
+        group = group.sort_values("month")
+        # Unit consistency check within this county+commodity across all source rows
+        src = df[(df["admin1_code"] == pcode) & (df["commodity_name"] == commodity)]
+        units = src["_canonical_unit"].dropna().unique()
+        if len(units) > 1:
+            raise ETLError(
+                f"Unit mismatch for {pcode}/{commodity}: {units.tolist()} "
+                "(weight and volume units cannot be blended)"
+            )
+        unit_str = units[0] if len(units) == 1 else "1 KG"
+
+        history = [
+            {"date": str(row["month"]), "price": float(row["price_kes"])}
+            for _, row in group.iterrows()
+        ]
+        if not history:
+            continue
+
+        latest_price = history[-1]["price"]
+
+        # Change metrics: latest vs N months prior
+        def change_pct(months_back: int) -> float | None:
+            target_index = len(history) - 1 - months_back
+            if target_index < 0:
+                return None
+            baseline = history[target_index]["price"]
+            if baseline <= 0:
+                return None
+            return round((latest_price - baseline) / baseline * 100, 1)
+
+        result.setdefault(pcode, {})[commodity] = {
+            "unit": unit_str,
+            "latest_kes": round(latest_price, 2),
+            "change_3m_pct": change_pct(3),
+            "change_12m_pct": change_pct(12),
+            "history": history,
+        }
+
+    return result
+
+
+def load_and_aggregate_ipc(path: Path) -> dict[str, dict]:
+    """Load food-security CSV; return per-county IPC for latest current period."""
+    df = pd.read_csv(path, dtype=str, low_memory=False)
+    print(f"  Food security raw rows: {len(df):,}")
+
+    pcode_col = resolve_pcode_column(df, "food security")
+
+    df = df[
+        (df.get("admin_level").astype(str) == "1")
+        & (df.get("ipc_type") == "current")
+        & df[pcode_col].notna()
+        & df[pcode_col].astype(str).str.strip().ne("")
+    ].copy()
+    df = df.rename(columns={pcode_col: "admin1_code"})
+    df["admin1_code"] = df["admin1_code"].map(normalize_pcode)
+    print(f"  After admin_level=1+current+admin1 filter: {len(df):,} rows")
+
+    if df.empty:
+        return {}
+
+    df["reference_period_start"] = pd.to_datetime(df["reference_period_start"], errors="coerce")
+    df = df[df["reference_period_start"].notna()]
+
+    result: dict[str, dict] = {}
+    for pcode, group in df.groupby("admin1_code"):
+        # Latest period for this county
+        latest_row = group.loc[group["reference_period_start"].idxmax()]
+        period_start = latest_row["reference_period_start"]
+        period_end = pd.to_datetime(latest_row.get("reference_period_end"), errors="coerce")
+        period_str = (
+            f"{period_start.strftime('%Y-%m-%d')} to {period_end.strftime('%Y-%m-%d')}"
+            if pd.notna(period_end)
+            else str(period_start.date())
+        )
+
+        def pop_in_phase(phase_values: list[str]) -> int:
+            rows = group[group.get("ipc_phase").isin(phase_values)]
+            return int(rows["population_in_phase"].fillna(0).astype(float).sum())
+
+        def analyzed_population() -> float:
+            # Prefer an explicit "all"/total analyzed-population row for this period
+            all_row = group[group.get("ipc_phase") == "all"]
+            if not all_row.empty:
+                return float(all_row.iloc[0].get("population_in_phase", 0) or 0)
+            # Fallback: sum across all phases present for this county+period
+            return float(group["population_in_phase"].fillna(0).astype(float).sum())
+
+        # Try explicit "3+" row first
+        plus_row = group[group.get("ipc_phase") == "3+"]
+        if not plus_row.empty:
+            agg = plus_row.iloc[0]
+            phase_3_plus_pop = int(agg.get("population_in_phase", 0) or 0)
+            fraction = float(agg.get("population_fraction_in_phase", 0) or 0)
+            analyzed_pop = (
+                phase_3_plus_pop / fraction if fraction > 0 else float(phase_3_plus_pop)
+            )
+        else:
+            # Sum phases 3, 4, 5 (never combine "3+" with "3"/"4"/"5")
+            phase_3_plus_pop = pop_in_phase(["3", "4", "5"])
+
+        analyzed_pop = analyzed_population()
+        if analyzed_pop <= 0:
+            analyzed_pop = float(phase_3_plus_pop) if phase_3_plus_pop > 0 else 1.0
+
+        phase_3_plus_pct = round((phase_3_plus_pop / analyzed_pop) * 100, 1)
+
+        result[pcode] = {
+            "phase_3_plus_pop": phase_3_plus_pop,
+            "phase_3_plus_pct": phase_3_plus_pct,
+            "period": period_str,
+        }
+
+    return result
+
+
+def load_county_names() -> dict[str, str]:
+    """Read county pcode -> name from kenya_counties.geojson."""
+    import geopandas as gpd
+
+    gdf = gpd.read_file(BOUNDARIES_PATH)
+    return dict(zip(gdf["ADM1_PCODE"], gdf["ADM1_EN"]))
+
+
+def acquire_lock() -> None:
+    """Acquire exclusive lock on LOCK_PATH with TTL; exit if held by a live run."""
+    DATA_DIR.mkdir(parents=True, exist_ok=True)
+    lock_fd = os.open(str(LOCK_PATH), os.O_RDWR | os.O_CREAT, 0o644)
+    try:
+        fcntl.flock(lock_fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except BlockingIOError:
+        # Lock held — check staleness by mtime
+        try:
+            mtime = os.path.getmtime(LOCK_PATH)
+            if (datetime.now().timestamp() - mtime) > LOCK_TTL_SECONDS:
+                print("  Stale lock detected (>30 min); removing and retrying", file=sys.stderr)
+                os.close(lock_fd)
+                os.remove(LOCK_PATH)
+                lock_fd = os.open(str(LOCK_PATH), os.O_RDWR | os.O_CREAT, 0o644)
+                fcntl.flock(lock_fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            else:
+                raise ETLError("Another ETL run is in progress (lock held)")
+        except ETLError:
+            os.close(lock_fd)
+            raise
+    # Store pid so we can identify our lock
+    os.write(lock_fd, str(os.getpid()).encode())
+    os.fsync(lock_fd)
+    # Keep fd open for the duration; returned implicitly via closure in finally
+    _LOCK_FD.append(lock_fd)
+
+
+_LOCK_FD: list[int] = []
+
+
+def release_lock() -> None:
+    """Release the ETL lock."""
+    if _LOCK_FD:
+        try:
+            fcntl.flock(_LOCK_FD[-1], fcntl.LOCK_UN)
+        finally:
+            os.close(_LOCK_FD[-1])
+            _LOCK_FD.pop()
+        try:
+            os.remove(LOCK_PATH)
+        except FileNotFoundError:
+            pass
+
+
+def validate_output(counties: dict, geojson_path: Path, json_path: Path) -> None:
+    """Run all assertions before any write. Raises ETLError on failure."""
+    expected_pcodes = {f"KEN.{i:03d}" for i in range(1, 48)}
+    actual_pcodes = set(counties.keys())
+
+    missing = expected_pcodes - actual_pcodes
+    if missing:
+        raise ETLError(f"Missing counties in output: {sorted(missing)}")
+
+    for pcode, c in counties.items():
+        if not c.get("pcode") or not c.get("name"):
+            raise ETLError(f"County {pcode}: missing pcode or name")
+
+    counties_with_price = sum(
+        1 for c in counties.values() if c.get("commodities") and any(
+            com.get("latest_kes") is not None for com in c["commodities"].values()
+        )
+    )
+    if counties_with_price < MIN_COUNTIES_WITH_PRICE:
+        raise ETLError(
+            f"Only {counties_with_price} counties have price data; need >= {MIN_COUNTIES_WITH_PRICE}"
+        )
+
+    counties_with_ipc = sum(1 for c in counties.values() if c.get("ipc"))
+    if counties_with_ipc < MIN_COUNTIES_WITH_IPC:
+        raise ETLError(
+            f"Only {counties_with_ipc} counties have IPC data; need >= {MIN_COUNTIES_WITH_IPC}"
+        )
+
+    # Combined size check
+    json_size = json_path.stat().st_size if json_path.exists() else 0
+    geo_size = geojson_path.stat().st_size if geojson_path.exists() else 0
+    combined_kb = (json_size + geo_size) / 1024
+    print(f"  Combined size: {combined_kb:.1f} KB (budget < {MAX_COMBINED_SIZE_KB} KB)")
+    if combined_kb >= MAX_COMBINED_SIZE_KB:
+        raise ETLError(
+            f"Combined size {combined_kb:.1f} KB exceeds {MAX_COMBINED_SIZE_KB} KB budget"
+        )
+
+
+def atomic_write_json(data: dict, output_path: Path) -> None:
+    """Write JSON to a temp file in the same directory, fsync, then os.replace()."""
+    output_path.parent.mkdir(parents=True, exist_ok=True)
+    tmp_path = output_path.with_suffix(f".tmp.{os.getpid()}")
+    with tmp_path.open("w", encoding="utf-8") as f:
+        json.dump(data, f, indent=2, ensure_ascii=False)
+        f.flush()
+        os.fsync(f.fileno())
+    os.replace(tmp_path, output_path)
+    print(f"Wrote {output_path} ({output_path.stat().st_size / 1024:.1f} KB)")
+
+
+def main() -> None:
+    acquire_lock()
+    try:
+        DATA_DIR.mkdir(parents=True, exist_ok=True)
+
+        # 1. County names from boundaries
+        county_names = load_county_names()
+        print(f"Loaded {len(county_names)} counties from boundaries")
+
+        # 2. Download both CSVs once and process inside the temp dir
+        #    (so the downloaded files stay alive until processing is done)
+        with tempfile.TemporaryDirectory() as tmp:
+            price_path = download_csv(FOOD_PRICE_URL, Path(tmp))
+            sec_path = download_csv(FOOD_SECURITY_URL, Path(tmp))
+
+            # 3. Process prices
+            prices = load_and_normalize_prices(price_path)
+            commodities = select_top_commodities(prices, top_n=4)
+            print(f"Selected commodities: {commodities}")
+            price_by_county = aggregate_prices(prices, commodities)
+
+            # 4. IPC
+            ipc_by_county = load_and_aggregate_ipc(sec_path)
+
+        # 5. Seed all 47 counties
+        all_pcodes = sorted({f"KEN.{i:03d}" for i in range(1, 48)})
+        counties: dict[str, dict] = {}
+        markets_by_county: dict[str, list[str]] = {}
+        for _, row in prices.iterrows():
+            pcode = row["admin1_code"]
+            market = row.get("market_name")
+            if pd.notna(market):
+                markets_by_county.setdefault(pcode, set()).add(market)
+
+        for pcode in all_pcodes:
+            counties[pcode] = {
+                "pcode": pcode,
+                "name": county_names.get(pcode, ""),
+                "ipc": ipc_by_county.get(pcode),
+                "markets": sorted(markets_by_county.get(pcode, [])) or None,
+                "commodities": price_by_county.get(pcode) or None,
+            }
+
+        # 6. Metadata
+        latest_price_month = None
+        for c in counties.values():
+            if c.get("commodities"):
+                for com in c["commodities"].values():
+                    hist = com.get("history", [])
+                    if hist:
+                        m = hist[-1]["date"]
+                        if latest_price_month is None or m > latest_price_month:
+                            latest_price_month = m
+
+        ipc_periods = [
+            c["ipc"]["period"] for c in counties.values() if c.get("ipc")
+        ]
+        latest_ipc_period = max(ipc_periods) if ipc_periods else None
+
+        output = {
+            "metadata": {
+                "generated_at_utc": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+                "commodities": commodities,
+                "latest_price_month": latest_price_month,
+                "latest_ipc_period": latest_ipc_period,
+            },
+            "counties": counties,
+        }
+
+        # 7. Validate BEFORE writing
+        validate_output(counties, BOUNDARIES_PATH, OUTPUT_PATH)
+
+        # 8. Atomic write
+        atomic_write_json(output, OUTPUT_PATH)
+
+    except ETLError as exc:
+        print(f"ETL validation failed: {exc}", file=sys.stderr)
+        sys.exit(1)
+    finally:
+        release_lock()
+
+
+if __name__ == "__main__":
+    main()

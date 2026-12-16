@@ -1,0 +1,14 @@
+# ETL lockfile (runtime only, never committed)
+data/.etl.lock
+
+# Temp files from ETL runs
+data/*.tmp*
+data/*.tmp
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.env
+.venv/
+venv/
