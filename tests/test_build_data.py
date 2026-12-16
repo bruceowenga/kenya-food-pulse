@@ -22,6 +22,7 @@ import pandas as pd  # noqa: E402
 
 from build_data import (  # noqa: E402
     UNIT_MAP,
+    _aggregate_rainfall,
     compute_change_pct,
     normalize_pcode,
     normalize_unit,
@@ -148,6 +149,69 @@ class TestUnitMapCoverage(unittest.TestCase):
         for unit, (_divisor, canonical) in UNIT_MAP.items():
             if unit in {"l", "1 l", "500 ml", "ml", "1 ml"}:
                 self.assertEqual(canonical, "KES/L", f"{unit} should normalize to KES/L")
+
+
+class TestAggregateRainfall(unittest.TestCase):
+    """Tests for CHIRPS rainfall anomaly aggregation."""
+
+    def test_returns_empty_for_no_admin_level_1(self):
+        df = pd.DataFrame([
+            {"adm_level": "0", "PCODE": "KEN.001", "date": "2026-01-10",
+             "version": "final", "r1q": 95.0, "r3q": 90.0},
+        ])
+        self.assertEqual(_aggregate_rainfall(df), {})
+
+    def test_returns_empty_for_empty_dataframe(self):
+        df = pd.DataFrame(columns=["adm_level", "PCODE", "date", "version", "r1q", "r3q"])
+        self.assertEqual(_aggregate_rainfall(df), {})
+
+    def test_extracts_anomaly_values(self):
+        df = pd.DataFrame([
+            {"adm_level": "1", "PCODE": "KEN.001", "date": "2026-01-10",
+             "version": "final", "r1q": 95.5, "r3q": 80.0},
+            {"adm_level": "1", "PCODE": "KEN.002", "date": "2026-01-10",
+             "version": "final", "r1q": 110.0, "r3q": 125.0},
+        ])
+        result = _aggregate_rainfall(df)
+        self.assertEqual(result["KEN.001"]["dekad"], "2026-01-10")
+        self.assertEqual(result["KEN.001"]["anomaly_1m_pct"], 95.5)
+        self.assertEqual(result["KEN.001"]["anomaly_3m_pct"], 80.0)
+        self.assertEqual(result["KEN.002"]["anomaly_1m_pct"], 110.0)
+        self.assertEqual(result["KEN.002"]["anomaly_3m_pct"], 125.0)
+
+    def test_excludes_forecast_version(self):
+        df = pd.DataFrame([
+            {"adm_level": "1", "PCODE": "KEN.001", "date": "2026-01-10",
+             "version": "forecast", "r1q": 95.0, "r3q": 90.0},
+            {"adm_level": "1", "PCODE": "KEN.001", "date": "2026-01-10",
+             "version": "final", "r1q": 85.0, "r3q": 75.0},
+        ])
+        result = _aggregate_rainfall(df)
+        self.assertEqual(result["KEN.001"]["anomaly_1m_pct"], 85.0)
+        self.assertEqual(result["KEN.001"]["anomaly_3m_pct"], 75.0)
+
+    def test_selects_latest_common_dekad(self):
+        df = pd.DataFrame([
+            {"adm_level": "1", "PCODE": "KEN.001", "date": "2026-01-05",
+             "version": "final", "r1q": 90.0, "r3q": 85.0},
+            {"adm_level": "1", "PCODE": "KEN.001", "date": "2026-01-10",
+             "version": "final", "r1q": 95.0, "r3q": 90.0},
+            {"adm_level": "1", "PCODE": "KEN.002", "date": "2026-01-10",
+             "version": "final", "r1q": 100.0, "r3q": 105.0},
+        ])
+        result = _aggregate_rainfall(df)
+        self.assertEqual(result["KEN.001"]["dekad"], "2026-01-10")
+        self.assertEqual(result["KEN.001"]["anomaly_1m_pct"], 95.0)
+        self.assertEqual(result["KEN.002"]["anomaly_1m_pct"], 100.0)
+
+    def test_normalizes_ke_pcode(self):
+        df = pd.DataFrame([
+            {"adm_level": "1", "PCODE": "KE1", "date": "2026-01-10",
+             "version": "final", "r1q": 90.0, "r3q": 85.0},
+        ])
+        result = _aggregate_rainfall(df)
+        self.assertIn("KEN.001", result)
+        self.assertEqual(result["KEN.001"]["anomaly_1m_pct"], 90.0)
 
 
 if __name__ == "__main__":

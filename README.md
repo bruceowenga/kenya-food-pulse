@@ -4,9 +4,10 @@ A static GitHub Pages dashboard tracking staple food retail prices and IPC food 
 
 ## What it shows
 
+- **Rainfall anomaly** (CHIRPS): 1-month and 3-month rainfall anomaly as % of normal, per county, at the latest dekad; values below 80% indicate drought stress.
 - **Retail prices** for seven canonical staple commodities (Sugar, Wheat flour, Milk, Maize, Beans, Cooking oil, Maize flour), normalized to KES/kg (solids) or KES/L (liquids), with 3-month and 12-month change metrics and 18-month price history per county.
 - **IPC Phase 3+** (Crisis or worse) food insecurity: share of analyzed population and absolute population, per county.
-- **Choropleth map** with four layers: Retail Price, 3-Month Change (%), IPC Phase 3+ (%), and Compounding Risk (IPC ≥ 20% and price change ≥ +10%).
+- **Choropleth map** with five layers: Retail Price, 3-Month Change (%), IPC Phase 3+ (%), Compounding Risk (IPC ≥ 20% and price change ≥ +10%), and Rainfall Anomaly.
 - **Current/Projection IPC toggle** — when the Food insecurity layer is active, switch between the latest current IPC assessment and the active first projection period; projected figures are badged "(Projected)".
 - **County detail drawer** with latest price, price trend chart, IPC status, and monitored markets.
 - **National KPI strip**: median price, highest-price county, total IPC Phase 3+ population.
@@ -16,9 +17,10 @@ A static GitHub Pages dashboard tracking staple food retail prices and IPC food 
 
 - WFP retail food prices — HDX HAPI (https://data.humdata.org/dataset/3ba4208a-4e5e-4bdd-926c-665e5ab9b7a9)
 - IPC food security assessments — HDX HAPI (same dataset page)
+- CHIRPS subnational rainfall anomaly — HDX HAPI (https://data.humdata.org/dataset/83018a6e-87ce-4af0-bc58-0f614f87dd55/)
 - County boundaries — HDX OCHA admin boundaries
 
-All WFP/IPC data is under CC BY-IGO; boundaries under CC0.
+WFP/IPC data under CC BY-IGO; rainfall under CC BY; boundaries under CC0.
 
 ## Project structure
 
@@ -39,7 +41,7 @@ README.md           # This file
 
 ## Data contract
 
-`data/pulse_data.json` contains `metadata` (generated_at_utc, commodities, latest_price_month, latest_ipc_period, latest_ipc_projection_period) and a `counties` map keyed by P-code (`KEN.001`–`KEN.047`). Each county entry includes `pcode`, `name`, optional `ipc` (`{current: {period, phase_3_plus_pop, phase_3_plus_pct}|null, projection: {period, phase_3_plus_pop, phase_3_plus_pct}|null}`), optional `markets`, and optional `commodities` (per-commodity unit, latest_kes, change_3m_pct, change_12m_pct, history).
+`data/pulse_data.json` contains `metadata` (generated_at_utc, commodities, latest_price_month, latest_ipc_period, latest_ipc_projection_period, latest_rainfall_dekad) and a `counties` map keyed by P-code (`KEN.001`–`KEN.047`). Each county entry includes `pcode`, `name`, optional `ipc` (`{current: {period, phase_3_plus_pop, phase_3_plus_pct}|null, projection: {period, phase_3_plus_pop, phase_3_plus_pct}|null}`), optional `rainfall` (`{dekad, anomaly_1m_pct, anomaly_3m_pct}|null`), optional `markets`, and optional `commodities` (per-commodity unit, latest_kes, change_3m_pct, change_12m_pct, history).
 
 Combined asset budget: `pulse_data.json` + `kenya_counties.geojson` < 400 KB, with `pulse_data.json` < 150 KB.
 
@@ -53,7 +55,8 @@ The weekly ETL (`scripts/build_data.py`) runs every Monday at 06:00 UTC via GitH
 4. Selects the seven canonical staple commodities by county coverage
 5. Aggregates monthly mean prices and computes 3M/12M change metrics
 6. Aggregates latest IPC Phase 3+ assessment per county (both latest `current` period and active `first projection` period)
-7. Seeds all 47 counties, validates output, and atomically writes `data/pulse_data.json`
+7. Downloads and aggregates CHIRPS rainfall anomaly per county at the latest common dekad
+8. Seeds all 47 counties, validates output, and atomically writes `data/pulse_data.json`
 
 If data changed, the workflow commits and pushes to `main`, which triggers a GitHub Pages redeploy.
 
@@ -66,6 +69,7 @@ If data changed, the workflow commits and pushes to `main`, which triggers a Git
 - **Current vs. projected IPC phases:** Both `ipc_type == "current"` and `ipc_type == "first projection"` (`admin_level == 1`) are aggregated per county, each validated to its latest shared reference period. The dashboard defaults to displaying current assessments; projected figures are badged "(Projected)" so they're never confused with observed data.
 - **Reporting lag:** WFP retail prices and IPC assessments reflect the latest published HDX HAPI release rather than real-time daily prices, so the active reporting month/period is displayed alongside the metrics.
 - **Static P-code join:** All joins rely on OCHA COD-AB Admin 1 P-codes (`KEN.001`–`KEN.047`); upstream schema or P-code changes will fail ETL validation loudly rather than silently misaligning counties.
+- **Rainfall coverage:** CHIRPS subnational rainfall indicators cover nearly all 47 counties at dekadal resolution; the ETL requires at least 40 counties with rainfall data and fails loudly if that threshold is not met.
 
 ## Development
 

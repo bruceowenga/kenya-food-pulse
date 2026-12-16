@@ -184,6 +184,7 @@
         <button type="button" data-layer="change" aria-pressed="false">Price changes</button>
         <button type="button" data-layer="ipc" aria-pressed="false">Food insecurity</button>
         <button type="button" data-layer="compounding" aria-pressed="false">Compounding risk</button>
+        <button type="button" data-layer="rainfall" aria-pressed="false">Rainfall anomaly</button>
       </div>
       <div class="seg" id="ipc-view" style="display:none" role="group" aria-label="IPC view">
         <button type="button" data-ipc-view="current" aria-pressed="true">Current</button>
@@ -216,8 +217,9 @@
   <footer>
     Sources: <a href="https://data.humdata.org/dataset/3ba4208a-4e5e-4bdd-926c-665e5ab9b7a9" target="_blank" rel="noopener">WFP retail food prices (HDX HAPI)</a> ·
     <a href="https://data.humdata.org/dataset/3ba4208a-4e5e-4bdd-926c-665e5ab9b7a9" target="_blank" rel="noopener">IPC food security (HDX HAPI)</a> ·
+    <a href="https://data.humdata.org/dataset/83018a6e-87ce-4af0-bc58-0f614f87dd55" target="_blank" rel="noopener">CHIRPS rainfall anomaly (HDX HAPI)</a> ·
     Boundaries: <a href="https://data.humdata.org/dataset/2c0b7571-4bef-4347-9b81-b2174c13f9ef" target="_blank" rel="noopener">OCHA COD-AB Kenya</a>.
-    WFP/IPC data under <a href="https://data.humdata.org/terms" target="_blank" rel="noopener">CC BY-IGO</a>; boundaries under CC0.
+    WFP/IPC data under <a href="https://data.humdata.org/terms" target="_blank" rel="noopener">CC BY-IGO</a>; rainfall under CC BY; boundaries under CC0.
     <span id="refreshed"></span>
   </footer>
 </div>
@@ -236,6 +238,7 @@
     ipc:        ['#fde8d8', '#f9b89a', '#ec7d62', '#c9423f', '#7d1a2a'],
     change:     ['#2c7a8c', '#9ccbd3', '#f1ede2', '#eeb07a', '#c2571c'],
     compounding: ['#d8b48a', '#f1ede2', '#c2571c', '#8f2f14'],
+    rainfall:  ['#8c2d04', '#d94801', '#fdae61', '#f1ede2', '#abd9e9', '#74add1', '#4575b4'],
   };
   const NO_DATA = { fillColor: 'url(#kfp-hatch)', fillOpacity: 1, weight: 1, color: '#b9b3a4' };
 
@@ -293,6 +296,7 @@
       if (hasChange && change >= 10) return 2; // partial: high price change only
       return 0; // monitored, neither condition met
     }
+    if (layer === 'rainfall') return c.rainfall ? c.rainfall.anomaly_3m_pct : null;
     const x = com(c);
     if (!x) return null;
     const v = layer === 'price' ? x.latest_kes : x.change_3m_pct;
@@ -306,6 +310,7 @@
       const badge = state.ipcView === 'projection' ? ' <small style="opacity:0.75">(Projected)</small>' : '';
       return num(v) + '%' + badge;
     }
+    if (layer === 'rainfall') return num(v) + '%';
     return num(v) + '%';
   }
 
@@ -321,6 +326,20 @@
           { lo: 1, hi: 2, color: '#d8b48a', label: 'High food insecurity only' },
           { lo: 2, hi: 3, color: '#c2571c', label: 'Price spike only' },
           { lo: 3, hi: 4, color: '#8f2f14', label: 'Compounding risk' },
+        ],
+      };
+    }
+    if (layer === 'rainfall') {
+      return {
+        vals,
+        list: [
+          { lo: 0, hi: 75, color: '#8c2d04', label: 'Severe deficit (<75%)' },
+          { lo: 75, hi: 90, color: '#d94801', label: 'Deficit (75-90%)' },
+          { lo: 90, hi: 98, color: '#fdae61', label: 'Mild deficit (90-98%)' },
+          { lo: 98, hi: 102, color: '#f1ede2', label: 'Near normal (98-102%)' },
+          { lo: 102, hi: 115, color: '#abd9e9', label: 'Mild surplus (102-115%)' },
+          { lo: 115, hi: 135, color: '#74add1', label: 'Surplus (115-135%)' },
+          { lo: 135, hi: 300, color: '#4575b4', label: 'Severe surplus (>135%)' },
         ],
       };
     }
@@ -384,6 +403,32 @@
           <div class="k">Compounding risk counties</div>
           <div class="v">${compoundingCount}</div>
           <div class="n">IPC ≥ 20% and price change ≥ +10% for ${esc(state.commodity)}</div>
+        </div>`;
+      const btn = $('stat-top');
+      if (btn) btn.addEventListener('click', () => select(btn.dataset.pcode, true));
+      return;
+    }
+
+    if (state.layer === 'rainfall') {
+      const droughtCount = counties().filter(c => {
+        const r = c.rainfall;
+        return r != null && r.anomaly_3m_pct < 80;
+      }).length;
+      $('summary').innerHTML = `
+        <div class="stat">
+          <div class="k">Median price · ${esc(state.commodity)}</div>
+          <div class="v">${med != null ? 'KES ' + num(med) : '—'} <small>${perUnit()}</small></div>
+          <div class="n">Median across ${priced.length} reporting ${priced.length === 1 ? 'county' : 'counties'} of ${TOTAL}</div>
+        </div>
+        ${top ? `<button type="button" class="stat" id="stat-top" data-pcode="${esc(top.pcode)}">
+          <div class="k">Highest-price county</div>
+          <div class="v">${esc(top.name)}</div>
+          <div class="n">KES ${num(valueOf(top, 'price'))} ${perUnit()} · view county →</div>
+        </button>` : `<div class="stat"><div class="k">Highest-price county</div><div class="v">—</div><div class="n">No reported price for this commodity</div></div>`}
+        <div class="stat">
+          <div class="k">Drought-stressed counties</div>
+          <div class="v">${droughtCount}</div>
+          <div class="n">3-month rainfall < 80% of normal</div>
         </div>`;
       const btn = $('stat-top');
       if (btn) btn.addEventListener('click', () => select(btn.dataset.pcode, true));
@@ -479,9 +524,14 @@
     const chg = x && x.change_3m_pct != null ? signed(x.change_3m_pct) + ' over 3 months' : 'No 3-month comparison';
     const ipcBlock = c && c.ipc && c.ipc.current;
     const ipc = ipcBlock ? `${num(ipcBlock.phase_3_plus_pct)}% in Crisis or worse` : 'No IPC assessment';
+    const rainBlock = c && c.rainfall;
+    const rainfall = rainBlock
+      ? `3-month anomaly: ${formatValue(rainBlock.anomaly_3m_pct)} · dekad ${monthLabel(rainBlock.dekad)}`
+      : 'No rainfall data';
     const lines = state.layer === 'price' ? [price, ipc]
       : state.layer === 'change' ? [chg, price]
       : state.layer === 'ipc' ? [ipc, price]
+      : state.layer === 'rainfall' ? [rainfall, price]
       : [ipc, chg, price];
     return `<strong>${esc(name)}</strong><br>${lines.map(esc).join('<br>')}`;
   }
@@ -505,7 +555,9 @@
         ? `Price observations available for ${n} of ${TOTAL} counties`
         : state.layer === 'compounding'
           ? `Counties monitored for both risks: ${n} of ${TOTAL}`
-          : `3-month comparison available for ${n} of ${TOTAL} counties`;
+          : state.layer === 'rainfall'
+            ? `Rainfall anomaly available for ${n} of ${TOTAL} counties`
+            : `3-month comparison available for ${n} of ${TOTAL} counties`;
   }
 
   function renderLegend(b) {
@@ -515,10 +567,11 @@
       change: [`${state.commodity} — 3-month change`, 'Decrease · no change · increase'],
       ipc:    ['IPC Phase 3+ (Crisis or worse)', '% of population · lower → higher'],
       compounding: ['Compounding risk', 'IPC Phase 3+ ≥ 20% and 3-month price change ≥ +10%'],
+      rainfall: ['Rainfall anomaly (3-month)', '% of normal · brown = deficit, teal = surplus'],
     }[state.layer];
     const range = r => state.layer === 'price' ? `${num(r.lo, 0)} – ${num(r.hi, 0)}`
       : state.layer === 'ipc' ? `${num(r.lo, 0)}% – ${num(r.hi, 0)}%`
-      : state.layer === 'compounding' ? r.label || ''
+      : state.layer === 'compounding' || state.layer === 'rainfall' ? r.label || ''
       : `${r.lo > 0 ? '+' : ''}${num(r.lo, 0)}% to ${r.hi > 0 ? '+' : ''}${num(r.hi, 0)}%`;
     const rows = b.list.length
       ? b.list.map(r => `<div class="row"><i style="background:${r.color}"></i>${r.lo === r.hi ? formatValue(r.lo) : range(r)}</div>`).join('')
@@ -602,6 +655,21 @@
         <p style="margin-top:0.3rem">Assessment period: ${esc(periodLabel(ipcBlock.period))}${state.ipcView === 'projection' ? ' · projection' : ''}</p>
       </div>` : '<p class="note">No IPC assessment published for this county.</p>';
 
+    const rainBlock = c.rainfall;
+    const rainHtml = rainBlock ? `
+      <div class="chips">
+        <div class="chip">
+          <div class="k">3-month rainfall anomaly</div>
+          <div class="v ${dirClass(100 - rainBlock.anomaly_3m_pct)}">${num(rainBlock.anomaly_3m_pct)}% of normal</div>
+        </div>
+        <div class="chip">
+          <div class="k">1-month rainfall anomaly</div>
+          <div class="v ${dirClass(100 - rainBlock.anomaly_1m_pct)}">${num(rainBlock.anomaly_1m_pct)}% of normal</div>
+        </div>
+      </div>
+      <p class="axisnote">Rainfall anomaly dekad: ${esc(monthLabel(rainBlock.dekad))}. 100% = normal rainfall; below 80% indicates drought stress.</p>
+` : '<p class="note">No rainfall anomaly data for this county.</p>';
+
     $('panel').innerHTML = `
       <button type="button" class="back" id="back">← Back to overview</button>
       <h2>${esc(c.name)}</h2>
@@ -609,6 +677,8 @@
       ${priceHtml}
       <h3>Food insecurity</h3>
       ${ipcHtml}
+      <h3>Rainfall anomaly</h3>
+      ${rainHtml}
       <h3>Monitored markets</h3>
       <p class="markets">${c.markets && c.markets.length ? esc(c.markets.join(', ')) : '<span style="color:var(--muted)">No WFP-monitored markets in this county.</span>'}</p>
       <details class="more"><summary>Source details</summary>

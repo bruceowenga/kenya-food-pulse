@@ -36,6 +36,13 @@ FOOD_SECURITY_URL = (
     "download/hdx_hapi_food_security_ken.csv"
 )
 
+# CHIRPS subnational rainfall indicators (5-year to date), CC BY — CHC UCSB & WFP.
+RAINFALL_URL = (
+    "https://data.humdata.org/dataset/83018a6e-87ce-4af0-bc58-0f614f87dd55/"
+    "resource/d76caa45-276c-4d6c-acd5-ce49d6c0f27d/"
+    "download/ken-rainfall-subnat-5ytd.csv"
+)
+
 USER_AGENT = "kenya-food-pulse-etl/1.0 (https://github.com/bruceowenga/kenya-food-pulse)"
 
 # Canonical unit map: lowercase stripped unit -> (divisor, canonical_unit_string)
@@ -71,6 +78,7 @@ def normalize_pcode(pcode: str | float | None) -> str | None:
 MAX_HISTORY_MONTHS = 18
 MIN_COUNTIES_WITH_PRICE = 10
 MIN_COUNTIES_WITH_IPC = 15
+MIN_COUNTIES_WITH_RAINFALL = 40
 MAX_COMBINED_SIZE_KB = 400
 LOCK_TTL_SECONDS = 30 * 60  # 30 minutes
 
@@ -328,6 +336,63 @@ def _aggregate_ipc_type(df: pd.DataFrame, ipc_type: str) -> dict[str, dict]:
     return result
 
 
+def _aggregate_rainfall(df: pd.DataFrame) -> dict[str, dict]:
+    """Aggregate CHIRPS rainfall anomaly for Admin 1 counties at latest common dekad.
+
+    Filters to adm_level=1, excludes forecast-only version rows, finds the latest
+    dekad shared across all counties, and returns
+    {pcode: {dekad, anomaly_1m_pct, anomaly_3m_pct}}.
+    """
+    rain_df = df[df.get("adm_level").astype(str) == "1"].copy()
+
+    print(f"  Rainfall admin_level=1 rows: {len(rain_df):,}")
+
+    if rain_df.empty:
+        return {}
+
+    # Normalize PCODE column
+    pcode_col = "PCODE" if "PCODE" in rain_df.columns else resolve_pcode_column(rain_df, "rainfall")
+    rain_df = rain_df.rename(columns={pcode_col: "pcode"})
+    rain_df["pcode"] = rain_df["pcode"].map(normalize_pcode)
+    rain_df = rain_df[rain_df["pcode"].notna()]
+
+    # Exclude forecast-only rows; prefer final/prelim
+    if "version" in rain_df.columns:
+        before_ver = len(rain_df)
+        rain_df = rain_df[rain_df["version"].isin(["final", "prelim"])]
+        dropped = before_ver - len(rain_df)
+        if dropped:
+            print(f"  Rainfall: dropped {dropped} forecast-version rows")
+
+    if rain_df.empty:
+        return {}
+
+    # Parse dekad date
+    rain_df["date"] = pd.to_datetime(rain_df["date"], errors="coerce")
+    rain_df = rain_df[rain_df["date"].notna()]
+
+    if rain_df.empty:
+        return {}
+
+    # Latest common dekad across all counties
+    latest_dekad = rain_df["date"].max()
+    rain_df = rain_df[rain_df["date"] == latest_dekad].copy()
+
+    dekad_str = latest_dekad.strftime("%Y-%m-%d")
+    print(f"  Rainfall latest dekad: {dekad_str} ({len(rain_df)} county rows)")
+
+    result: dict[str, dict] = {}
+    for pcode, group in rain_df.groupby("pcode"):
+        row = group.iloc[0]
+        result[pcode] = {
+            "dekad": dekad_str,
+            "anomaly_1m_pct": round(float(row["r1q"]), 1),
+            "anomaly_3m_pct": round(float(row["r3q"]), 1),
+        }
+
+    return result
+
+
 def load_and_aggregate_ipc(path: Path) -> dict[str, dict]:
     """Load food-security CSV; return per-county IPC for current and first projection periods.
 
@@ -464,6 +529,23 @@ def validate_output(counties: dict, geojson_path: Path, json_path: Path) -> None
                 f"IPC {label} entries span multiple reference periods: {sorted(periods)}"
             )
 
+    # Rainfall dekad consistency: all counties with rainfall data share one dekad
+    rainfall_dekads = {
+        c["rainfall"]["dekad"]
+        for c in counties.values()
+        if c.get("rainfall")
+    }
+    if len(rainfall_dekads) > 1:
+        raise ETLError(
+            f"Rainfall entries span multiple dekads: {sorted(rainfall_dekads)}"
+        )
+
+    counties_with_rainfall = sum(1 for c in counties.values() if c.get("rainfall"))
+    if counties_with_rainfall < MIN_COUNTIES_WITH_RAINFALL:
+        raise ETLError(
+            f"Only {counties_with_rainfall} counties have rainfall data; need >= {MIN_COUNTIES_WITH_RAINFALL}"
+        )
+
     # Change-metric baseline validation: every non-None change value must have
     # a history entry exactly N months before the latest observation
     for pcode, c in counties.items():
@@ -523,6 +605,7 @@ def main() -> None:
         with tempfile.TemporaryDirectory() as tmp:
             price_path = download_csv(FOOD_PRICE_URL, Path(tmp))
             sec_path = download_csv(FOOD_SECURITY_URL, Path(tmp))
+            rain_path = download_csv(RAINFALL_URL, Path(tmp))
 
             # 3. Process prices
             prices = load_and_normalize_prices(price_path)
@@ -544,7 +627,11 @@ def main() -> None:
             # 4. IPC
             ipc_by_county = load_and_aggregate_ipc(sec_path)
 
-        # 5. Seed all 47 counties
+            # 5. Rainfall anomaly
+            rain_df = pd.read_csv(rain_path, dtype=str, low_memory=False)
+            rainfall_by_county = _aggregate_rainfall(rain_df)
+
+        # 6. Seed all 47 counties
         all_pcodes = sorted({f"KEN.{i:03d}" for i in range(1, 48)})
         counties: dict[str, dict] = {}
         markets_by_county: dict[str, list[str]] = {}
@@ -559,6 +646,7 @@ def main() -> None:
                 "pcode": pcode,
                 "name": county_names.get(pcode, ""),
                 "ipc": ipc_by_county.get(pcode),
+                "rainfall": rainfall_by_county.get(pcode),
                 "markets": sorted(markets_by_county.get(pcode, [])) or None,
                 "commodities": price_by_county.get(pcode) or None,
             }
@@ -588,6 +676,13 @@ def main() -> None:
         ]
         latest_ipc_projection_period = max(projection_periods) if projection_periods else None
 
+        dekads = [
+            c["rainfall"]["dekad"]
+            for c in counties.values()
+            if c.get("rainfall")
+        ]
+        latest_rainfall_dekad = max(dekads) if dekads else None
+
         metadata = {
             "generated_at_utc": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
             "commodities": commodities,
@@ -596,6 +691,8 @@ def main() -> None:
         }
         if latest_ipc_projection_period:
             metadata["latest_ipc_projection_period"] = latest_ipc_projection_period
+        if latest_rainfall_dekad:
+            metadata["latest_rainfall_dekad"] = latest_rainfall_dekad
 
         output = {
             "metadata": metadata,

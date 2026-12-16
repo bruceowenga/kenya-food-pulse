@@ -22,6 +22,10 @@ The Integrated Food Security Phase Classification, a standardized scale for acut
 
 IPC phases 3, 4, and 5 (Crisis, Emergency, Catastrophe/Famine), aggregated together as the primary food-security signal. `phase_3_plus_pop` is the number of people in Phase 3+; `phase_3_plus_pct` is that population as a percentage of the analyzed population.
 
+## Drought-stressed
+
+A county is considered drought-stressed when its 3-month CHIRPS rainfall anomaly falls below 80% of normal, indicating significant moisture deficit relative to the long-term average for that period.
+
 ## pulse_data.json
 
 The aggregated data contract (`data/pulse_data.json`) consumed by the frontend. It contains `metadata` and a `counties` map keyed by P-code. Each county entry includes `pcode`, `name`, optional `ipc` (`{current: {period, phase_3_plus_pop, phase_3_plus_pct}|null, projection: {period, phase_3_plus_pop, phase_3_plus_pct}|null}`), optional `markets` (WFP market names), and optional `commodities` (per-commodity unit, latest price, 3-month and 12-month change, 18-month price history).
@@ -37,6 +41,10 @@ The rendering mode for a county that has no WFP market price data and/or no IPC 
 ## HDX HAPI
 
 The UN OCHA Humanitarian Data Exchange Humanitarian API, the source of WFP retail food prices and IPC food-security CSVs for Kenya.
+
+## Rainfall anomaly
+
+CHIRPS subnational rainfall indicators from HDX HAPI (CC BY — CHC UCSB & WFP). Each county has a 1-month rainfall anomaly (`r1q`) and 3-month rainfall anomaly (`r3q`), expressed as a percentage of normal (100% = normal). Data is reported at dekadal (10-day) intervals with a version column (forecast/prelim/final). The dashboard displays the 3-month anomaly at the latest dekad; values below 80% indicate drought stress.
 
 ## Choropleth
 
